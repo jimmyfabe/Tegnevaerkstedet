@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" data-navn="T-rex" data-niveau="1">
+  <g id="felter">
+    <path id="jord" d="M 0 640 Q 250 605 500 640 T 1000 630 L 1000 800 L 0 800 Z"/>
+    <circle id="sol" cx="140" cy="140" r="70"/>
+    <path id="hale" d="M 360 430 Q 230 470 90 590 Q 260 580 400 560 Z"/>
+    <polygon id="pig1" points="330,410 360,330 410,380"/>
+    <polygon id="pig2" points="400,370 445,290 490,350"/>
+    <path id="ben-bag" d="M 380 540 L 365 650 Q 362 672 395 672 L 445 672 Q 455 650 445 560 Z"/>
+    <ellipse id="krop" cx="480" cy="470" rx="170" ry="130"/>
+    <ellipse id="mave" cx="540" cy="505" rx="88" ry="70"/>
+    <path id="ben-for" d="M 515 555 Q 512 640 498 672 L 592 672 Q 590 640 582 555 Z"/>
+    <path id="arm" d="M 610 440 Q 665 445 675 482 Q 652 495 612 470 Z"/>
+    <ellipse id="hoved" cx="650" cy="300" rx="145" ry="105"/>
+    <ellipse id="oeje" cx="690" cy="265" rx="30" ry="34"/>
+  </g>
+  <g id="streger">
+    <path d="M 600 345 Q 690 385 775 330"/>
+  </g>
+  <g id="sort">
+    <circle cx="698" cy="270" r="15"/>
+    <circle cx="768" cy="282" r="7"/>
+  </g>
+</svg>

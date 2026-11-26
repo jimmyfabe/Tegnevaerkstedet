@@ -1,0 +1,47 @@
+#!/bin/bash
+# Spærre før hvert commit (slås til med: git config core.hooksPath .githooks) — samme mønster som Lystårnet.
+# 1) Alle enhedstests skal være grønne (test/alle.js).
+# 2) Ingen tilføjet linje OG intet filnavn må indeholde et ord fra den PRIVATE liste uden for repoet (én pr. linje).
+#    Ordene står kun i listen og skrives aldrig ud her — kun filnavnet nævnes.
+# Spring aldrig over med --no-verify uden Jimmys ja.
+
+rod=$(git rev-parse --show-toplevel) || exit 1
+cd "$rod" || exit 1
+
+# --- 1) tests ---
+if [ -f test/alle.js ]; then
+  if ! node test/alle.js; then
+    echo "✗ Commit afvist: en test er rød (se ovenfor). Ret den, og commit igen." >&2
+    exit 1
+  fi
+fi
+
+# --- 2) private ord ---
+liste="${PIGERNES_ORD:-$HOME/.claude/private/pigernes-ord.txt}"
+if [ ! -f "$liste" ]; then
+  echo "⚠ Advarsel: listen over private ord findes ikke ($liste) — ordene tjekkes ikke." >&2
+  exit 0
+fi
+moenstre=$(mktemp) || exit 1
+trap 'rm -f "$moenstre" "$moenstre.fund"' EXIT
+tr -d '\r' < "$liste" | grep -v '^[[:space:]]*#' | grep -v '^[[:space:]]*$' > "$moenstre"
+[ -s "$moenstre" ] || { echo "⚠ Advarsel: listen over private ord er tom — ordene tjekkes ikke." >&2; exit 0; }
+
+# Filnavne (også billeder): et navn må heller ikke stå i en sti.
+if git diff --cached --name-only --diff-filter=ACMR | grep -q -i -F -f "$moenstre"; then
+  echo "✗ Commit afvist: et filnavn indeholder et ord fra den private liste." >&2
+  exit 1
+fi
+
+git diff --cached --name-only --diff-filter=ACMR -z | while IFS= read -r -d '' f; do
+  case "$f" in *.png|*.jpg|*.jpeg|*.ico|*.heic) continue ;; esac
+  if git diff --cached -U0 --no-color --no-ext-diff -- "$f" | grep '^+' | grep -v '^+++' | grep -q -i -F -f "$moenstre"; then
+    echo "✗ $f: en tilføjet linje indeholder et ord fra den private liste." >&2
+    echo x
+  fi
+done > "$moenstre.fund"
+if [ -s "$moenstre.fund" ]; then
+  echo "✗ Commit afvist: fjern ordet fra filen/filerne ovenfor (pigernes navne, skole, by, fødselsdag og diagnose må ikke i repoet)." >&2
+  exit 1
+fi
+exit 0

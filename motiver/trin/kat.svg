@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" data-navn="Kat" data-niveau="1">
+  <g class="trin"><circle cx="500" cy="420" r="190"/></g>
+  <g class="trin"><path d="M 355 300 L 330 120 L 460 240"/><path d="M 645 300 L 670 120 L 540 240"/></g>
+  <g class="trin"><circle cx="425" cy="390" r="34"/><circle cx="575" cy="390" r="34"/></g>
+  <g class="trin"><path d="M 480 470 L 520 470 L 500 495 Z"/><path d="M 500 495 Q 470 540 435 515"/><path d="M 500 495 Q 530 540 565 515"/></g>
+  <g class="trin"><path d="M 400 480 L 250 455"/><path d="M 400 500 L 255 520"/><path d="M 600 480 L 750 455"/><path d="M 600 500 L 745 520"/></g>
+  <g class="trin sort"><circle cx="430" cy="395" r="16"/><circle cx="580" cy="395" r="16"/></g>
+</svg>

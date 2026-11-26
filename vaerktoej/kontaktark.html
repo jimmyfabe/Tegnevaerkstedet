@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Kontaktark — motiver</title>
+<!-- Udviklerværktøj (ikke en del af appen): viser alle motiver, som appen tegner dem.
+     Over HTTP: py -m http.server 8090 --bind 127.0.0.1  →  http://127.0.0.1:8090/vaerktoej/kontaktark.html
+     ?tema=dino  viser kun ét tema · ?trin=1 viser trin-motiverne trin for trin · ?farve=1 fylder felterne tilfældigt -->
+<style>
+  body { font: 14px system-ui, sans-serif; margin: 12px; background: #eee; }
+  .gitter { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  figure { margin: 0; background: #fff; padding: 6px; border-radius: 8px; }
+  figcaption { font-size: 12px; color: #444; }
+  svg { width: 100%; height: auto; display: block; }
+  .felter-fyld > * , .felter-fyld * { stroke: none; }
+  .omrids * { fill: none; stroke: #222; stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+  .omrids.n3 * { stroke-width: 4; }
+  .sort * { fill: #222; stroke: none; }
+  .trin-gl * { fill: none; stroke: #999; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .trin-ny * { fill: none; stroke: #e8590c; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+  .trin-ny.sort * , .trin-gl.sort * { fill: #222; stroke: none; }
+</style>
+</head>
+<body>
+<div id="ark" class="gitter"></div>
+<script src="../motiver.js"></script>
+<script>
+(async function () {
+  const p = new URLSearchParams(location.search);
+  const ark = document.getElementById('ark');
+  const NS = 'http://www.w3.org/2000/svg';
+  const farver = ['#ffd43b','#74c0fc','#8ce99a','#ffa8a8','#d0bfff','#ffc078','#63e6be','#faa2c1','#a5d8ff','#e9ecef'];
+  async function hent(fil) {
+    const t = await (await fetch('../' + fil)).text();
+    return new DOMParser().parseFromString(t, 'image/svg+xml').documentElement;
+  }
+  function ny(navn, attrs) { const e = document.createElementNS(NS, navn); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function kort(titel, svg) {
+    const f = document.createElement('figure'); f.appendChild(svg);
+    const c = document.createElement('figcaption'); c.textContent = titel; f.appendChild(c); ark.appendChild(f);
+  }
+  if (p.get('trin')) {
+    for (const m of MOTIVER.trin) {
+      const kilde = await hent(m.fil);
+      const grupper = [...kilde.querySelectorAll('g.trin')];
+      grupper.forEach((_, i) => {
+        const svg = ny('svg', { viewBox: '0 0 1000 800' });
+        grupper.slice(0, i + 1).forEach((g, j) => {
+          const k = document.importNode(g, true);
+          k.setAttribute('class', (j === i ? 'trin-ny' : 'trin-gl') + (g.classList.contains('sort') ? ' sort' : ''));
+          svg.appendChild(k);
+        });
+        kort(m.id + ' · trin ' + (i + 1) + '/' + grupper.length + ' · niveau ' + m.niveau, svg);
+      });
+    }
+    return;
+  }
+  for (const m of MOTIVER.farvelaeg) {
+    if (p.get('tema') && p.get('tema') !== m.tema) continue;
+    const kilde = await hent(m.fil);
+    const felter = kilde.querySelector('#felter');
+    const svg = ny('svg', { viewBox: '0 0 1000 800' });
+    const fyld = document.importNode(felter, true);
+    fyld.removeAttribute('id'); fyld.setAttribute('class', 'felter-fyld');
+    let i = 0;
+    fyld.querySelectorAll('[id]').forEach((e) => e.setAttribute('fill', p.get('farve') ? farver[i++ % farver.length] : '#fff'));
+    svg.appendChild(fyld);
+    const omrids = document.importNode(felter, true);
+    omrids.removeAttribute('id'); omrids.setAttribute('class', 'omrids n' + m.niveau);
+    omrids.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+    svg.appendChild(omrids);
+    const streger = kilde.querySelector('#streger');
+    if (streger) { const s = document.importNode(streger, true); s.removeAttribute('id'); s.setAttribute('class', 'omrids n' + m.niveau); svg.appendChild(s); }
+    const sort = kilde.querySelector('#sort');
+    if (sort) { const s = document.importNode(sort, true); s.removeAttribute('id'); s.setAttribute('class', 'sort'); svg.appendChild(s); }
+    kort(m.tema + '/' + m.id + ' · ' + m.navn + ' · niveau ' + m.niveau + ' · ' + m.felter + ' felter', svg);
+  }
+})();
+</script>
+</body>
+</html>

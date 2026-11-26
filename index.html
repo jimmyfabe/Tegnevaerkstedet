@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; object-src 'none'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tegneværkstedet">
+<meta name="theme-color" content="#fff4e6">
+<title>Tegneværkstedet</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikoner/ikon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<button id="advarsel" class="advarsel" type="button" aria-label="Vis fejlen" aria-expanded="false" aria-controls="fejltekst" hidden>⚠&#xFE0E;</button>
+<p id="fejltekst" class="fejltekst" role="status" hidden></p>
+<script src="version.js"></script>
+<script src="motiver.js"></script>
+<script src="gem.js"></script>
+<script src="tegn.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

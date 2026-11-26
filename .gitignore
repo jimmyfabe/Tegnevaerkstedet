@@ -1,0 +1,10 @@
+# Testresultater og skærmbilleder (kan vise pigernes tegninger)
+test-resultater/
+*.log
+node_modules/
+# Plakaterne fra Drev må ikke i repoet, før Jimmy har valgt offentlig/privat
+plakater/
+.env
+.env.*
+# Agenternes hukommelse og lokale indstillinger (kan nævne pigerne)
+.claude/

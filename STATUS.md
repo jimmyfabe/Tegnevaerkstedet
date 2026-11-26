@@ -1,0 +1,159 @@
+# STATUS — Tegneværkstedet (arbejdsnavn)
+
+## 27-11-2026 kl. 00:35 — v0.2.10 er klar til GitHub Pages: **Jimmy pusher**
+**Push (Jimmy, 3 trin):**
+1. github.com → **+** → **New repository** → Owner `jimmyfabe`, navn `Tegnevaerkstedet`, **Public**, ingen README → **Create repository**.
+2. **PowerShell:** `cd D:\Claude\Tegnevaerkstedet; git remote add origin https://github.com/jimmyfabe/Tegnevaerkstedet.git; git push -u origin master`
+3. På repoet: **Settings** → **Pages** → **Build and deployment** → Source: **Deploy from a branch** → `master` / `(root)` → **Save**. Efter 1–2 minutter ligger den på https://jimmyfabe.github.io/Tegnevaerkstedet/.
+
+**Afventer Jimmy (27-11):**
+- **Frisk historik.** Den gamle CLAUDE.md nævnte pigernes alder i alle tidligere commits (security-auditor M1). Derfor er `master` nu ét commit uden historik. Den fulde historik ligger kun lokalt: på `pages-klar` (samme filer, 72 commits) og på `master-historik` (den gamle master). Push aldrig de to grene, og brug aldrig `git push --all`.
+  - Alternativ: udgiv hele historikken. Kør så `git branch -m master master-frisk; git branch -m master-historik master; git fetch . pages-klar:master` før push. Så bliver alderen dog offentlig i de gamle commits.
+
+**Review C (trin C, `eeca10b..pages-klar`):**
+- code-reviewer: 0 HØJ, 1 MELLEM. MELLEM: `test-sw` så kun på arbejdsmappen, så en fil, der ikke var i git eller havde forkerte store/små bogstaver, gav grøn test, men 404 på Pages. Rettet i `49387f2`. Den gamle test fandt ingen af 5 ødelagte kopier, den nye melder hver. LAV rettet samme sted: `lav-ikoner` viser årsagen, når den ikke finder Playwright.
+- security-auditor: **KLAR til offentlig**. 0 træf på pigernes ord, hverken i historik, filer, commit-beskeder eller binære filer. Ingen nøgler, og CSP er stram. M1 (alder) er rettet med frisk historik. LAV:
+  - L1: alle apps under `jimmyfabe.github.io` deler browserlager. Lego henter tesseract fra CDN uden `integrity`, og det kan i værste fald læse tegningerne. Rettes i Lego.
+  - L2: Drev-stien til plakaterne står i CLAUDE.md.
+  - L3: lokale stier i STATUS og CLAUDE.md.
+  - L4: ingen `commit-msg`-hook.
+- ui-reviewer (WebKit, understi, offline): 0 HØJ og 0 MELLEM. Ikonerne er skarpe uden sorte hjørner. ⚠ flytter intet ved 360, 375, 390, 820 og 1180 px. e2e er 9/9 under `/Tegnevaerkstedet/`, og appen åbner fra cachen, når serveren er stoppet. LAV til v0.2.11:
+  - værktøjslinjen står 27 px til venstre på telefon (`justify-content: flex-start`);
+  - for stort mellemrum mellem temakortene ved 360 px (`align-content: center`);
+  - lange ord løber ud af boblen (`overflow-wrap: break-word`);
+  - fokusringen ser ud som «valgt»;
+  - motivet i ikonet sidder lavt;
+  - penselmærket fylder på telefon;
+  - iPad på højkant bruger landskabsopstillingen.
+
+**Testliste til Jimmy (iPad og iPhone, efter push):**
+1. Safari → adressen ovenfor → **Del** → **Føj til hjemmeskærm**. Er ikonet regnbuen, og hvordan står navnet?
+2. Åbn fra hjemmeskærmen. Står der v0.2.10 nederst til højre?
+3. Farvelæg med finger og Apple Pencil: spand, pensel, viskelæder, tykkelser og ✓.
+4. Tegn med to fingre på én gang. Tegner kun den første (`isPrimary`)?
+5. Hjem → Mine tegninger: ligger tegningen der, og kan du fortsætte den?
+6. Flytilstand, og åbn igen fra hjemmeskærmen: virker den uden net?
+7. iPhone på højkant: værktøjer øverst og farver nederst. Kan du nå alt med tommelfingeren?
+8. Dukker ⚠ op: tryk på den, og send mig teksten.
+
+## 26-11-2026 kl. 19:17 — v0.2.7: review 3-fundene er rettet på `fase-b`, men **ikke gennemgået**
+- Rettet af frontend-dev, `091172c`..`3ea51df`, med én commit og én test pr. punkt. Hver test fejlede mod den gamle kode.
+  1. HØJ: `ugemt` prøves igen ved Hjem og når appen kommer frem.
+  2. MELLEM: ingen genindlæsning, når der kun gemmes i hukommelsen.
+  3. Et tabt løft låser ikke penslen.
+  4. AbortError prøves igen.
+  5. Falsk IndexedDB: læsekø og `afslut()` kun én gang.
+  6. ⚠ står præcis, så længe en tegning mangler sit gem.
+  7. Danske tekster til den voksne.
+- Hovedsessionen har målt `node test/alle.js` 11/11 og v0.2.7 begge steder, og at `FORMAT`/`MIGRERINGER` er uændrede. Agenten fik e2e 8/8 gennem låsen.
+- **Review 3b, kl. 19:40:**
+  - security-auditor har GODKENDT med 0 HØJ og 1 MELLEM. M1: `gemUgemt` kunne skrive en forældet kopi oven på et nyere gem.
+  - Hovedsessionen har målt M1 med bevis-scriptet og dømt fundet reelt. Det er rettet i `7da33b3` (v0.2.8), og testen fejlede før («streg 11 blev overskrevet»). Den er nu grøn 5/5 og `node test/alle.js` 11/11.
+  - De 3 LAV-fund står med indhold i `D:\Claude\Info\tegnevaerkstedet-review3-2026-11-26.md`, afsnit «Review 3b».
+- **Review 3c, kl. 23:53:**
+  - code-reviewer har fundet 0 HØJ og 0 MELLEM. Mutanttest: 21 af 26 dræbt. De to huller, hvor en tegning kunne gå tabt (G1: vagten i `gemUgemt`; G2: `nyeste()` i Mine tegninger), har nu hver sin test, og hver test fejler mod sin mutant.
+  - ui-reviewer i WebKit har fundet én MELLEM: værktøjslinjen hoppede, når ⚠ kom og gik på telefonen (ved 360 px kom der en ekstra række). Rettet i `90c6185` (**v0.2.9**): pladsen til ⚠ er altid sat af på farvelæg. e2e `ui4` var rød før rettelsen og er grøn nu. Fuld e2e 9/9 og `alle.js` 11/11 er grønne.
+  - `fase-b` er flettet til `master` (90c6185).
+  - LAV-fundene står i `D:\Claude\Info\tegnevaerkstedet-review3-2026-11-26.md`, afsnit «Review 3c»:
+    - Tallet på forsiden opdateres ikke efter `gemUgemt`.
+    - Fokus lander på `BODY`, når ⚠ forsvinder.
+    - ⚠ er sidste stop med tabulatortasten.
+    - Boblen ligger midt på skærmen uden for farvelæg.
+    - Versionsnummeret har en kontrast på 3,8:1.
+    - Når et motiv ikke kan hentes, står barnet på en tom skærm uden Hjem-knap (fejlen fandtes før).
+- **Næste:**
+  1. ✅ Trin C (27-11 kl. ca. 00:10): `pages-klar` = `859b58a` (**v0.2.10**). Indhold: ikoner 180/192/512 fra en kopi af logo 1, manifest, `apple-touch-icon`, `.nojekyll`, og `test-sw` tjekker ikonerne. Røgtest under `/Tegnevaerkstedet/` 3/3, fuld e2e 9/9, `alle.js` 11/11. Kendt: e2e tjekker ikke, at service workeren installerer; det er målt én gang (36 filer).
+  2.–4. ✅ Review, fletning og push-trin: se afsnittet 27-11 øverst.
+
+## 26-11-2026 kl. 14:05 — fase B er reviewet: godkendt, men 1 HØJ og 1 MELLEM skal rettes før fletning
+
+- **Review 3** (workflow, 3 reviewere og 3 Opus-dommere): fase B er godkendt. Node 10/10, og 16/16 mutanter er dræbt.
+  - Dommerne holder fast i **HØJ sec-F2**: trykker barnet Hjem efter et fejlet gem, prøves der aldrig igen, så en tegning kan gå tabt.
+  - De holder også fast i **MELLEM sec-F1**: når appen kun gemmer i hukommelsen, genindlæser en ny udgave appen, og tegningerne forsvinder.
+  - Desuden 12 LAV. Begge de alvorlige fund fandtes før fase B.
+  - Fundliste, rækkefølge og bevis-scripts: `D:\Claude\Info\tegnevaerkstedet-review3-2026-11-26.md`.
+- **Næste:** rettelserne kommer som v0.2.7 på `fase-b`, med én test og én commit pr. punkt. Derefter genreview med code-reviewer og security-auditor, e2e gennem låsen og `git fetch . fase-b:master`.
+  - Rettelserne starter først efter nulstillingen kl. 18:19, fordi 5-timers-vinduet var på 73 % kl. 14:01.
+- **Jimmy 26-11 (svar i chatten):** offentlig på GitHub Pages, navnet «Tegneværkstedet» og app-ikonet logo 1 «Regnbuen». Han vil have besked, når appen er klar til at blive afprøvet. Han vil også selv have den på sin iPhone for at øve sig i at tegne, så testlisten skal dække både iPad og iPhone, og trin for trin kommer først i fase C. Det lukker de tre punkter fra 12-11 under «Afventer Jimmy».
+- **Jimmy 26-11:** «kør alt færdig … forsæt med alle opgaver og ider». Efter fletningen kommer fase C fra planen 12-11: app-ikoner, flere dino-motiver (4 mod enhjørningens 10), havtemaet, trin for trin og voksenhjørnet.
+
+## 21-11-2026 kl. 12:24 — fase B bygget på `fase-b` (v0.2.6), **ikke gennemgået**
+- Grenen `fase-b` står på `7879257` med 13 commits fra `master` (`9fede1c`). Den indeholder R4-1..5, A1, A2, F1, F2 og L1–L4 fra `D:\Claude\Info\tegnevaerkstedet-review2-2026-11-19.md`. Hvert punkt har en test, som agenten så fejle mod den gamle kode. Hovedsessionen har målt `node test/alle.js` grøn (10/10) og v0.2.6 i både version.js og sw.js. Formatet på gemte data er ikke ændret.
+- **Mangler før fletning:**
+  - ~~e2e~~: grøn 21-11 kl. 13:04, 8 tjek gennem låsen mod `fase-b` v0.2.6 (c1, c3, c5, ui1–3 og røgtestene);
+  - det fulde review-workflow (code-reviewer, security-auditor og en dommer), fordi `gem.js` er brugerdata. Det kører først efter ugekvotens nulstilling kl. 19:00 21-11 (kvoten var 96 % kl. 12:20).
+- **Agentens forbehold, som reviewet skal se på:**
+  - A2: den falske IndexedDB sætter kun skrivninger i kø, ikke læsninger bag en skrivning, der hænger.
+  - L3: ventetiden kan blive dobbelt, når lageret hænger.
+  - L1: et tabt løft af den finger, der tegner, er ikke dækket, og rettelsen kræver, at iOS sætter `isPrimary`.
+  - Særtilfældet i `registrering.catch` gør ingen forskel efter R4-2.
+- **Venter stadig på Jimmy og pigerne:** viskelæderets 400 ms og C5's nye localStorage-nøgle.
+
+## 20-11-2026 kl. 13:40 — v0.2.5 flettet til `master` (lokalt, intet push)
+- `master` = `rettelser-1911` = `c94004f` (fast-forward). Code-review 4 af `5e9cbad..c94004f` er godkendt med 0 HØJ og 0 MELLEM. Node 10/10, `test-sw` v0.2.5.
+- 5 LAV-fund venter til fase B: `D:\Claude\Info\tegnevaerkstedet-review2-2026-11-19.md`, afsnittet «Fra code-review 4». Vigtigst er R4-1 (teksten «ikke gemt» bliver hængende efter et gem, der lykkes) og R4-2 (cookie-beskeden kan erstattes af «Luk appen helt»).
+- Fase B starter først, når ugekvoten er under 70 %. Før en udgivelse skal `gem.js` have det fulde review, fordi tegningerne er brugerdata. Appen er ikke afprøvet på en rigtig iPad.
+- Afsnittene herunder fra 13-11 er forældede. Den løbende status står i `D:\Claude\STATUS.md`.
+
+## Ændringer efter godkendelse (13-11-2026)
+Agenterne løb tør for kvote 13-11 om morgenen. Jimmy: «den der tegne en … begynde at afprøve den». Saga: byg en
+**mindste udgave** i hovedchatten med de 24 motiver, der findes. Trin for trin, voksenhjørnet og flere motiver venter.
+
+## Status 13-11-2026 kl. 11:55 — v0.1.0, **ikke gennemgået**
+Ingen `ui-reviewer`, `code-reviewer` eller `security-auditor` endnu (venter til kvoten er nulstillet). Kun lokalt git,
+intet på GitHub.
+
+**Virker (testet i WebKit, iPad 1180×820 + telefon 390×844, `node test/test-e2e.js`):** første gang vælges dit tema
+(dino/enhjørning) → forside (Farvelæg, Mine tegninger med antal, version nederst til højre) → vælg tema → vælg
+tegning → farvelæg: spand (tryk fylder et felt), pensel (3 tykkelser, 12 farver + regnbue), viskelæder (tryk nulstiller
+et felt, træk visker pensel), fortryd (også Ctrl/Cmd+Z), gemmer selv efter 0,8 s og ved skift/lukning, ✓ færdig →
+konfetti → Mine tegninger. Genindlæsning: tegningen er der stadig. Ufærdige tegninger har en blyant og kan tegnes videre.
+Niveau 3-tegninger (2 enhjørning) kommer som gave efter hver 3. færdige tegning.
+
+**Mangler:** trin for trin (1 motiv findes, ingen skærm) · voksenhjørnet (lås, «prøv blyanten», vis alle) · havtemaet
+(0 motiver) · flere motiver (23 farvelægninger nu, mål ca. 40) · app-ikoner (manifest uden ikoner) · fase 2 (plakaterne).
+
+**Ikke afprøvet:** rigtig iPad og Apple Pencil (tryk, håndflade), offline via service worker, mørkt tema (findes ikke).
+
+### Sådan prøver du den (PowerShell)
+```powershell
+cd D:\Claude\Tegnevaerkstedet; py -m http.server 8090 --bind 127.0.0.1 --directory D:\Claude\Tegnevaerkstedet
+```
+Åbn derefter http://localhost:8090/ i Edge eller Chrome på pc'en. (iPad'en kan ikke nå den adresse — se «Afventer Jimmy».)
+
+### Testliste til Jimmy
+1. Vælg dino eller enhjørning første gang → forsiden får temaets farve.
+2. Farvelæg → et tema → en tegning. Tryk med spanden i felter; skift farve; prøv regnbuen.
+3. Pensel i tre tykkelser; stregen skal ligge under de sorte streger.
+4. Viskelæder: tryk på et fyldt felt (bliver hvidt); træk hen over en penselstreg.
+5. Fortryd flere gange. Gå hjem midt i en tegning, og åbn den igen fra Mine tegninger (blyant-mærket).
+6. ✓ → konfetti → tegningen står i Mine tegninger. Genindlæs siden: tallet på forsiden passer.
+7. Kan pigerne finde rundt uden at læse? Er knapperne store nok?
+
+## Afventer Jimmy
+- (12-11) **Navn:** «Tegneværkstedet» er arbejdsnavnet. Ja, eller et andet?
+- (12-11) **Offentlig eller privat?** Offentlig på GitHub Pages som Lystårnet, eller kun privat (hjemmeserver + Tailscale).
+  Indtil da: kun lokalt git-repo, intet på GitHub, ingen plakater i repoet.
+- (12-11) **Hvordan kommer den på iPad'en?** Følger af valget ovenfor (Pages-link → «Føj til hjemmeskærm», eller privat adresse).
+
+## Plan for fase 1 (12-11-2026, Jimmys ja kl. 19:10)
+Oplæg: `D:\Claude\Info\tegneapp-oplaeg-2026-11-12.html`. Stak som Lystårnet: rene statiske filer, ingen build, PWA (offline),
+versionerede nøgler med migrering, e2e i WebKit.
+
+1. **Rammen:** eget git-repo, spærre før commit (tests + private ord, også i filnavne), `version.js` + `sw.js` (offline,
+   synligt versionsnummer), `gem.js` (tegninger i IndexedDB, indstillinger i `localStorage`, migrering med test).
+2. **Motivformat** (`docs/MOTIV-FORMAT.md`): egne SVG-tegninger. Felter, der fyldes ved tryk, og streger ovenpå.
+   Trin-motiver = streger i rækkefølge. `vaerktoej/lav-motivliste.js` tjekker filerne og skriver `motiver.js`.
+3. **Indhold** (agenter, hver sin mappe): ca. 40 farvelægningstegninger i 5 temaer (dino/jungle, prinsesse/enhjørning,
+   dyr, havet, jul) på 3 niveauer + ca. 12 trin-for-trin-motiver.
+4. **Appen** (`frontend-dev`): forside (farvelæg størst, trin for trin, mine tegninger, lås til voksenhjørnet, version) →
+   vælg tema → vælg tegning → **farvelæg** (spand, pensel med tryk fra Apple Pencil, viskelæder, 3 tykkelser,
+   10 store farver + flere, fortryd, gemmer selv, ✓ færdig) · **trin for trin**: papir (trinene stort, frem/tilbage)
+   eller «tegn her» oven på en svag hjælpestreg · **mine tegninger** (væggen) · **voksenhjørnet** (hold låsen):
+   version, «prøv blyanten» (måler tryk og hældning), vis alle tegninger.
+5. **Lyst til at tegne:** niveau 3-tegninger dukker op som gaver efter hver 3. færdige tegning (aldrig efter tid,
+   kan ikke tabes). Ingen point, ur eller «forkert».
+6. **Test og review:** enhedstests i Node, e2e i WebKit (iPad landskab, iPhone 390×844, desktop) gennem
+   `tung-koersel.sh`, derefter `ui-reviewer`, `code-reviewer` og `security-auditor` (børnenes tegninger er brugerdata).
+
+Fase 2 (voksendelen med de 43 plakater) bygges først, når fase 1 er gennemgået.
