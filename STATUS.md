@@ -1,14 +1,15 @@
 # STATUS — Tegneværkstedet (arbejdsnavn)
 
-## 27-11-2026 kl. 00:35 — v0.2.10 er klar til GitHub Pages: **Jimmy pusher**
-**Push (Jimmy, 3 trin):**
-1. github.com → **+** → **New repository** → Owner `jimmyfabe`, navn `Tegnevaerkstedet`, **Public**, ingen README → **Create repository**.
-2. **PowerShell:** `cd D:\Claude\Tegnevaerkstedet; git remote add origin https://github.com/jimmyfabe/Tegnevaerkstedet.git; git push -u origin master`
-3. På repoet: **Settings** → **Pages** → **Build and deployment** → Source: **Deploy from a branch** → `master` / `(root)` → **Save**. Efter 1–2 minutter ligger den på https://jimmyfabe.github.io/Tegnevaerkstedet/.
+## 27-11-2026 kl. 19:36 — v0.2.10 er LIVE på https://jimmyfabe.github.io/Tegnevaerkstedet/
+Claude oprettede repoet `jimmyfabe/Tegnevaerkstedet` (Public) i browserpanelet, pushede `master` (db2ba28) og slog Pages til (`master` / `(root)`).
+Målt bagefter: `version.js` live = v0.2.10, og alle 12 filer i `sw.js` + 29 motiver/ikoner/manifest svarer 200.
+Fremover pusher Claude selv (Jimmy 27-11). Push kun `master`.
+
+## 27-11-2026 kl. 00:35 — v0.2.10 klar (push-trinnene er udført 27-11 kl. 19:36, se ovenfor)
 
 **Afventer Jimmy (27-11):**
 - **Frisk historik.** Den gamle CLAUDE.md nævnte pigernes alder i alle tidligere commits (security-auditor M1). Derfor er `master` nu ét commit uden historik. Den fulde historik ligger kun lokalt: på `pages-klar` (samme filer, 72 commits) og på `master-historik` (den gamle master). Push aldrig de to grene, og brug aldrig `git push --all`.
-  - Alternativ: udgiv hele historikken. Kør så `git branch -m master master-frisk; git branch -m master-historik master; git fetch . pages-klar:master` før push. Så bliver alderen dog offentlig i de gamle commits.
+  - Udgivet sådan 27-11. At skifte til den fulde historik nu ville kræve `--force` og gøre alderen offentlig, så lad være.
 
 **Review C (trin C, `eeca10b..pages-klar`):**
 - code-reviewer: 0 HØJ, 1 MELLEM. MELLEM: `test-sw` så kun på arbejdsmappen, så en fil, der ikke var i git eller havde forkerte store/små bogstaver, gav grøn test, men 404 på Pages. Rettet i `49387f2`. Den gamle test fandt ingen af 5 ødelagte kopier, den nye melder hver. LAV rettet samme sted: `lav-ikoner` viser årsagen, når den ikke finder Playwright.
