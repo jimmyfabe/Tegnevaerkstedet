@@ -1,46 +1,54 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Regnbue malet med en pensel">
-  <rect width="512" height="512" fill="#fff4e6"/>
-  <circle cx="256" cy="256" r="214" fill="#d0ebff"/>
-  <!-- regnbuen: fem bånd om (236,300) -->
-  <g fill="none" stroke-width="24">
-    <path d="M86 300A150 150 0 0 1 386 300" stroke="#ff6b6b"/>
-    <path d="M110 300A126 126 0 0 1 362 300" stroke="#ffa94d"/>
-    <path d="M134 300A102 102 0 0 1 338 300" stroke="#ffd43b"/>
-    <path d="M158 300A78 78 0 0 1 314 300" stroke="#69db7c"/>
-    <path d="M182 300A54 54 0 0 1 290 300" stroke="#4dabf7"/>
-  </g>
-  <g fill="none" stroke="#2b2118" stroke-width="8">
-    <path d="M74 300A162 162 0 0 1 398 300"/>
-    <path d="M194 300A42 42 0 0 1 278 300"/>
-  </g>
-  <!-- penslen: hårene fortsætter regnbuens farver -->
-  <rect x="278" y="298" width="24" height="40" fill="#4dabf7"/>
-  <rect x="302" y="298" width="24" height="40" fill="#69db7c"/>
-  <rect x="326" y="298" width="24" height="40" fill="#ffd43b"/>
-  <rect x="350" y="298" width="24" height="40" fill="#ffa94d"/>
-  <rect x="374" y="298" width="24" height="40" fill="#ff6b6b"/>
-  <path d="M278 300V338H398V300" fill="none" stroke="#2b2118" stroke-width="8" stroke-linejoin="round"/>
-  <rect x="284" y="338" width="108" height="36" rx="6" fill="#dee2e6" stroke="#2b2118" stroke-width="8"/>
-  <rect x="296" y="344" width="9" height="24" rx="4" fill="#ffffff"/>
-  <path d="M300 374H376L362 468Q338 488 314 468Z" fill="#1971c2" stroke="#2b2118" stroke-width="8" stroke-linejoin="round"/>
-  <path d="M316 384L324 458" stroke="#74c0fc" stroke-width="8" stroke-linecap="round"/>
-  <!-- skyen dækker regnbuens venstre ende -->
-  <g fill="#ffffff" stroke="#2b2118" stroke-width="12">
-    <circle cx="92" cy="318" r="36"/>
-    <circle cx="134" cy="292" r="44"/>
-    <circle cx="178" cy="316" r="34"/>
-    <rect x="92" y="316" width="86" height="36" rx="10"/>
-  </g>
-  <g fill="#ffffff">
-    <circle cx="92" cy="318" r="36"/>
-    <circle cx="134" cy="292" r="44"/>
-    <circle cx="178" cy="316" r="34"/>
-    <rect x="92" y="316" width="86" height="36" rx="10"/>
-  </g>
-  <!-- stjerneglimt -->
-  <g fill="#ffd43b" stroke="#2b2118" stroke-width="6" stroke-linejoin="round">
-    <path d="M400 116Q400 150 434 150Q400 150 400 184Q400 150 366 150Q400 150 400 116Z"/>
-    <path d="M424 216Q424 234 442 234Q424 234 424 252Q424 234 406 234Q424 234 424 216Z"/>
-    <path d="M110 148Q110 170 132 170Q110 170 110 192Q110 170 88 170Q110 170 110 148Z"/>
+  <!-- logo 1 «Regnbuen», v0.2.11: fuld himmel som baggrund (som Tumbi og Lystårnet), motivet større og i midten -->
+  <defs>
+    <linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a5d8ff"/>
+      <stop offset="1" stop-color="#4dabf7"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#himmel)"/>
+  <g transform="translate(6 -12)">
+    <!-- regnbuen: fem bånd om (256,248); enderne går ned i skyen og i penslen -->
+    <g fill="none" stroke-width="24">
+      <path d="M82 300V248A174 174 0 0 1 430 248V300" stroke="#ff6b6b"/>
+      <path d="M106 300V248A150 150 0 0 1 406 248V300" stroke="#ffa94d"/>
+      <path d="M130 300V248A126 126 0 0 1 382 248V300" stroke="#ffd43b"/>
+      <path d="M154 300V248A102 102 0 0 1 358 248V300" stroke="#69db7c"/>
+      <path d="M178 300V248A78 78 0 0 1 334 248V300" stroke="#9775fa"/>
+    </g>
+    <!-- penslens hår fortsætter båndene -->
+    <rect x="322" y="298" width="24" height="34" fill="#9775fa"/>
+    <rect x="346" y="298" width="24" height="34" fill="#69db7c"/>
+    <rect x="370" y="298" width="24" height="34" fill="#ffd43b"/>
+    <rect x="394" y="298" width="24" height="34" fill="#ffa94d"/>
+    <rect x="418" y="298" width="24" height="34" fill="#ff6b6b"/>
+    <g fill="none" stroke="#2b2118" stroke-width="8" stroke-linejoin="round">
+      <path d="M66 300V248A190 190 0 0 1 446 248V332"/>
+      <path d="M194 300V248A62 62 0 0 1 318 248V332"/>
+    </g>
+    <!-- penslen: metalring og skaft -->
+    <rect x="312" y="328" width="140" height="40" rx="8" fill="#e9ecef" stroke="#2b2118" stroke-width="8"/>
+    <rect x="326" y="336" width="10" height="24" rx="5" fill="#ffffff"/>
+    <path d="M328 368H436L418 466Q382 492 346 466Z" fill="#7048e8" stroke="#2b2118" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M348 382L357 456" stroke="#b197fc" stroke-width="9" stroke-linecap="round"/>
+    <!-- skyen dækker regnbuens venstre ende (først omridset, så det hvide ovenpå) -->
+    <g fill="#ffffff" stroke="#2b2118" stroke-width="14">
+      <circle cx="88" cy="316" r="40"/>
+      <circle cx="136" cy="288" r="48"/>
+      <circle cx="186" cy="314" r="36"/>
+      <rect x="88" y="312" width="98" height="42" rx="12"/>
+    </g>
+    <g fill="#ffffff">
+      <circle cx="88" cy="316" r="40"/>
+      <circle cx="136" cy="288" r="48"/>
+      <circle cx="186" cy="314" r="36"/>
+      <rect x="88" y="312" width="98" height="42" rx="12"/>
+    </g>
+    <!-- stjerneglimt -->
+    <g fill="#ffd43b" stroke="#2b2118" stroke-width="6" stroke-linejoin="round">
+      <path d="M436 34Q436 70 472 70Q436 70 436 106Q436 70 400 70Q436 70 436 34Z"/>
+      <path d="M472 158Q472 178 492 178Q472 178 472 198Q472 178 452 178Q472 178 472 158Z"/>
+      <path d="M62 60Q62 86 88 86Q62 86 62 112Q62 86 36 86Q62 86 62 60Z"/>
+    </g>
   </g>
 </svg>
