@@ -23,7 +23,8 @@ Oplægget: `D:\Claude\Info\tegneapp-oplaeg-2026-11-12.html`. Status og testliste
 - Ingen nye afhængigheder uden Jimmys ja. Ren HTML/CSS/JS uden build. Intet forlader iPad'en (ingen analyse, ingen upload).
 - **Udgivelse (Jimmy 26-11-2026):** offentlig på GitHub Pages som `jimmyfabe/Tegnevaerkstedet` fra `master`.
   Navnet er «Tegneværkstedet», og app-ikonet er logo 1 «Regnbuen» (`ikoner/ikon.svg`; PNG'erne laves af `vaerktoej/lav-ikoner.js`).
-  Claude gør klar (review, test, ikoner). Jimmy kører selv push i PowerShell, fordi auto-mode-filteret blokerer `git push`.
+  Claude pusher selv efter grøn review + test (Jimmy 27-11-2026): `git push origin master`, aldrig andre grene, aldrig `--all`/`--force`.
+  Afviser filteret pushet, så giv Jimmy kommandoen.
   Alt i repoet kan læses af alle.
 
 ## Filer

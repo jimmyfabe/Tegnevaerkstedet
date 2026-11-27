@@ -1,5 +1,10 @@
 # STATUS — Tegneværkstedet (arbejdsnavn)
 
+## 27-11-2026 kl. 19:46 — v0.2.11: nyt app-ikon (pushet af Claude, `4bf4200`)
+Regnbuen og penslen på fuld himmelblå baggrund, som Tumbi og Lystårnet: motivet er større og centreret (lukker LAV «motivet i ikonet sidder lavt»), inderste bånd er lilla for kontrast mod himlen, og stjerneglimtene er fri af regnbuen.
+Tjek: alle 11 enhedstests grønne, røgtest som Pages (`roeg-ipad`, `roeg-telefon`, `c3`) grøn, og PNG 512/180 set med øjnene. Ingen ui-reviewer: ikonet ses kun på hjemmeskærmen, ikke i appen. Ikonet vises først på iPad'en, når det gamle hjemmeskærmsikon er fjernet og tilføjet igen.
+Næste lille pakke: v0.2.12 med UI-LAV-listen herunder (værktøjslinjen, mellemrum ved 360 px, lange ord i boblen, fokusring, penselmærket, iPad på højkant) + review-3c-LAV.
+
 ## 27-11-2026 kl. 19:36 — v0.2.10 er LIVE på https://jimmyfabe.github.io/Tegnevaerkstedet/
 Claude oprettede repoet `jimmyfabe/Tegnevaerkstedet` (Public) i browserpanelet, pushede `master` (db2ba28) og slog Pages til (`master` / `(root)`).
 Målt bagefter: `version.js` live = v0.2.10, og alle 12 filer i `sw.js` + 29 motiver/ikoner/manifest svarer 200.
