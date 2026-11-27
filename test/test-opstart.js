@@ -1094,5 +1094,23 @@ async function t(navn, fn) {
     assert.strictEqual(vistAdvarsel(a), false, '⚠ står stadig, selvom alle tegninger nu er gemt');
   });
 
+  // ---------- v0.2.12 (LAV-fund fra review 3c) ----------
+  // G3: kan motivet ikke hentes (uden net, 404), må barnet ikke stå på en tom skærm: der er altid en Hjem-knap.
+  await t('G3: kan motivet ikke hentes, har farvelæg-skærmen en Hjem-knap (og ⚠), og den fører hjem', async () => {
+    const a = startApp({ idb: lavFalskIdb(), indst: { tema: 'dino' }, motiver: TREX, tegning: true,
+      foer: (ctx) => { ctx.Tegn.hentMotiv = () => Promise.reject(new Error('Et billede kunne ikke hentes. Tjek nettet, og åbn appen igen.')); } });
+    await tilTegning(a);
+    await vent();
+    const hjem = find(a.elementer.app, (e) => e.attrs['aria-label'] === 'Hjem');
+    assert.ok(hjem, 'farvelæg-skærmen har ingen Hjem-knap, når motivet ikke kan hentes');
+    assert.strictEqual(hjem.tagName, 'BUTTON');
+    assert.ok(find(hjem, (e) => e.attrs.class === 'ikon'), 'Hjem-knappen har intet ikon');
+    assert.strictEqual(a.elementer.advarsel.hidden, false, '⚠ vises ikke');
+    assert.match(a.elementer.fejltekst.textContent, /billede kunne ikke hentes/);
+    tryk(a, 'Hjem');
+    await vent();
+    assert.strictEqual(a.document.body.dataset.skaerm, 'forside', 'Hjem førte ikke til forsiden');
+  });
+
   console.log((process.exitCode ? '✗' : '✓') + ' test-opstart: ' + ok + ' ok');
 })();

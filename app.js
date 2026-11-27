@@ -333,7 +333,12 @@
   // ---------- farvelæg ----------
   function visFarvelaeg(info, kladde) {
     skift('farvelaeg', async () => {
-      const motiv = await Tegn.hentMotiv(info);
+      // Kan motivet ikke hentes (uden net, 404), får barnet en Hjem-knap i stedet for en tom skærm; ⚠ viser hvorfor (G3).
+      let motiv;
+      try { motiv = await Tegn.hentMotiv(info); } catch (e) {
+        app.appendChild(el('div', 'topbar', [hjemKnap()]));
+        throw e;
+      }
       let rec = kladde ? JSON.parse(JSON.stringify(kladde)) : null;
       const handlinger = [];
       let vaerktoej = 'spand';
