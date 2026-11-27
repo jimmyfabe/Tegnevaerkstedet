@@ -43,6 +43,8 @@
   // starter (hvert gem har hele tegningen med; fejler det, kommer dets kopi her i stedet), eller kopien selv er gemt.
   const ugemt = new Map();
   let proeverUgemt = null;    // den igangværende gemUgemt-kørsel
+  let antalFelt = null;       // forsidens tal, mens forsiden er fremme
+  let antalNr = 0;            // nummeret på den seneste optælling: kun den må skrive tallet
 
   // ---------- hjælpere ----------
   function el(tag, klasse, boern) {
@@ -196,7 +198,9 @@
   // Efter et gem, der lykkes: siger ⚠, at en tegning ikke blev gemt, og er alle tegninger nu gemt, er beskeden ikke
   // længere sand og skjules (R4-1, ui-F2). Mangler en anden tegning stadig sit gem, står beskeden, og en senere
   // ligegyldig fejl må ikke skjule den (sec-F3). Gemmes der kun i hukommelsen, står cookie-beskeden (R4-2).
+  // Er forsiden fremme, tælles tegningerne igen: gemmet kan være landet, efter at forsiden talte (LAV 7).
   function efterGem() {
+    if (antalFelt) taelTegninger().catch(visFejl);
     if (!vigtigVist || ugemt.size || Gem.status.kunHukommelse) return;
     vigtigVist = false;
     advarsel.hidden = true;
@@ -217,6 +221,7 @@
     forladSkaerm();
     lukFejltekst();
     skaerm = navn;
+    antalFelt = null;
     app.replaceChildren();
     document.body.dataset.skaerm = navn;
     document.body.dataset.tema = indst.tema || 'dino';
@@ -276,10 +281,18 @@
       const v = el('div', 'version');
       v.textContent = self.VERSION || '';
       app.appendChild(v);
+      antalFelt = antal;
       await gemUgemt();
-      const liste = await Gem.alle();
-      antal.textContent = liste.length ? String(liste.length) : '';
+      await taelTegninger();
     });
+  }
+  // Tæller tegningerne til forsidens tal. Overhaler en nyere optælling en ældre, vinder den nyere.
+  async function taelTegninger() {
+    const felt = antalFelt;
+    if (!felt) return;                      // barnet har forladt forsiden
+    const nr = ++antalNr;
+    const liste = await Gem.alle();
+    if (nr === antalNr && felt === antalFelt) felt.textContent = liste.length ? String(liste.length) : '';
   }
 
   // ---------- vælg tema ----------

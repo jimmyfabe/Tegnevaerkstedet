@@ -1112,5 +1112,66 @@ async function t(navn, fn) {
     assert.strictEqual(a.document.body.dataset.skaerm, 'forside', 'Hjem førte ikke til forsiden');
   });
 
+  // Forsidens tal skal passe, også når et gem lander, efter at forsiden har talt (Hjem-gemmet eller gemUgemt).
+  const antalPaaForsiden = (a) => find(a.elementer.app, (e) => e.className === 'antal').textContent;
+  await t('LAV 7: gemmer gemUgemt en tegning, mens forsiden er fremme, tælles tallet igen', async () => {
+    const idb = lavFalskIdb();
+    const lager = fuldtLager(idb);
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true });
+    await tilTegning(a);
+    lager.fuld = true;
+    a.fanget.v.vedStreg(streg(1));
+    tryk(a, 'Hjem');                          // gemmet fejler: forsiden tæller 0, og tegningen står i ugemt
+    await vent(100);
+    assert.strictEqual(antalPaaForsiden(a), '');
+    lager.fuld = false;
+    synlighed(a, 'visible');                  // appen kommer frem: gemUgemt gemmer tegningen
+    await vent(100);
+    assert.deepStrictEqual(gemteStreger(idb), [[1]], 'tegningen blev ikke gemt');
+    assert.strictEqual(a.document.body.dataset.skaerm, 'forside');
+    assert.strictEqual(antalPaaForsiden(a), '1', 'forsidens tal blev ikke opdateret efter gemUgemt');
+  });
+
+  await t('LAV 7: lander Hjem-gemmet, efter at forsiden har talt, tælles tallet igen', async () => {
+    const a = startApp({ idb: lavFalskIdb(), indst: { tema: 'dino' }, motiver: TREX, tegning: true, foer: (ctx) => {
+      const gem = ctx.Gem.gem;                // et langsomt lager: hvert gem tager 150 ms
+      ctx.Gem.gem = (r) => vent(150).then(() => gem(r));
+    } });
+    await tilTegning(a);
+    a.fanget.v.vedStreg(streg(1));
+    tryk(a, 'Hjem');
+    await vent(50);
+    assert.strictEqual(antalPaaForsiden(a), '', 'forudsætningen: forsiden talte, før gemmet landede');
+    await vent(300);
+    assert.strictEqual(antalPaaForsiden(a), '1', 'forsidens tal blev ikke opdateret, da Hjem-gemmet landede');
+  });
+
+  await t('LAV 7: forlader barnet forsiden, mens den tæller, kommer der ingen fejl', async () => {
+    const idb = lavFalskIdb();
+    const lager = fuldtLager(idb);
+    let slipGem = null;
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, foer: (ctx) => {
+      const gem = ctx.Gem.gem;                // gemUgemt's gem venter, til testen slipper det
+      ctx.Gem.gem = (r) => (lager.fuld ? gem(r) : new Promise((ok) => { slipGem = () => ok(gem(r)); }));
+    } });
+    await tilTegning(a);
+    lager.fuld = true;
+    a.fanget.v.vedStreg(streg(1));
+    tryk(a, 'Hjem');                          // gemmet fejler: tegningen står i ugemt
+    await vent(100);
+    tryk(a, 'Farvelæg');
+    await vent();
+    lager.fuld = false;
+    tryk(a, 'Hjem');                          // forsiden venter på gemUgemt …
+    await vent(20);
+    tryk(a, 'Farvelæg');                      // … og barnet går videre, før optællingen
+    slipGem();
+    await vent(100);
+    assert.strictEqual(a.document.body.dataset.skaerm, 'temaer');
+    assert.deepStrictEqual(gemteStreger(idb), [[1]]);
+    assert.doesNotMatch(a.elementer.fejltekst.textContent, /TypeError/, 'optællingen fejlede: ' + a.elementer.fejltekst.textContent);
+    assert.ok(!a.konsol.fejl.some((f) => /TypeError/.test(f)), 'TypeError i konsollen: ' + a.konsol.fejl.join(' | '));
+  });
+
   console.log((process.exitCode ? '✗' : '✓') + ' test-opstart: ' + ok + ' ok');
 })();
