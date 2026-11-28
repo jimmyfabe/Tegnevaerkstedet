@@ -8,3 +8,5 @@ plakater/
 .env.*
 # Agenternes hukommelse og lokale indstillinger (kan nævne pigerne)
 .claude/
+# Lokal kladde: gennemgang, AI-billeder og smagsprøver (kan nævne pigerne og plakaterne)
+kladde/
