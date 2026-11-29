@@ -202,6 +202,41 @@
     advarsel.hidden = true;
     lukFejltekst();
   }
+  // Gemmekøen for én tegneskærm. hentRec() giver skærmens tegning (null: intet at gemme endnu).
+  // gemNu svarer true, når tegningen er gemt (eller intet var ændret), og false, når gemmet fejlede (⚠ vises).
+  // Står der allerede et gem i kø bag det igangværende, får det bare den nyeste kopi (hvert gem gemmer hele
+  // tegningen): så venter ✓ højst på ét gem foran sig, ikke på hele køen (A1).
+  function lavGemmer(hentRec) {
+    let gemTimer = null;
+    let gemKoe = Promise.resolve(true);
+    let ventende = null;    // { kopi }: gemmet, der venter bag det igangværende (kun det seneste står i kø)
+    let fejlede = false;    // det seneste gem fejlede: Hjem skal prøve igen, ikke bare svare med fejlen (sec-F2)
+    function gemNu() {
+      clearTimeout(gemTimer);
+      gemTimer = null;
+      const rec = hentRec();
+      if (!rec) return gemKoe;
+      rec.aendret = Date.now();
+      const kopi = JSON.parse(JSON.stringify(rec));
+      if (ventende) { ventende.kopi = kopi; return gemKoe; }
+      const naeste = { kopi };
+      ventende = naeste;
+      // Et gem, der lykkes, skjuler ⚠ «ikke gemt», når ingen tegning mangler sit gem (efterGem). Fejler gemmet, huskes
+      // kopien i `ugemt`; et nyt gem af tegningen har alt med, så det tager kopiens plads, når det starter (sec-F2).
+      gemKoe = gemKoe.then(() => {
+        if (ventende === naeste) ventende = null;
+        ugemt.delete(naeste.kopi.id);
+        return Gem.gem(naeste.kopi);
+      }).then(() => { fejlede = false; efterGem(); return true; },
+        (e) => { fejlede = true; ugemt.set(naeste.kopi.id, naeste.kopi); visFejl(e, true); return false; });
+      return gemKoe;
+    }
+    function planlaeg() { clearTimeout(gemTimer); gemTimer = setTimeout(gemNu, 800); }
+    // Ved afsked: et gem, der allerede er i gang, eller et nyt forsøg, hvis det seneste fejlede (fx fuldt lager, der er
+    // frigjort siden): et fejlet gemKoe ville ellers bare være svaret, og intet blev prøvet igen (sec-F2).
+    function vedAfsked() { return (gemTimer || fejlede) ? gemNu() : gemKoe; }
+    return { gemNu, planlaeg, vedAfsked };
+  }
   // Forlader skærmen (gem, fjern lyttere). Svarer med et løfte: true, når skærmens sidste gem er færdigt.
   function forladSkaerm() {
     clearTimeout(festTimer);
@@ -339,10 +374,6 @@
       let vaerktoej = 'spand';
       let farve = FARVER[0];
       let bredde = TYKKELSER[1];
-      let gemTimer = null;
-      let gemKoe = Promise.resolve(true);
-      let ventende = null;    // { kopi }: gemmet, der venter bag det igangværende (kun det seneste står i kø)
-      let fejlede = false;    // det seneste gem fejlede: Hjem skal prøve igen, ikke bare svare med fejlen (sec-F2)
 
       const fyld = Tegn.fyldLag(motiv, rec ? rec.felter : {}, false);
       const canvas = el('canvas', 'lag lag-pensel');
@@ -352,29 +383,9 @@
       const midte = el('div', 'midte', [papir]);
 
       const sikr = () => { if (!rec) rec = Gem.nyTegning(info.id, 'farvelaeg'); return rec; };
-      // Gemmer nu. Svarer true, når tegningen er gemt (eller intet var ændret), og false, når gemmet fejlede (⚠ vises).
-      // Står der allerede et gem i kø bag det igangværende, får det bare den nyeste kopi (hvert gem gemmer hele
-      // tegningen): så venter ✓ højst på ét gem foran sig, ikke på hele køen (A1).
-      function gemNu() {
-        clearTimeout(gemTimer);
-        gemTimer = null;
-        if (!rec) return gemKoe;
-        rec.aendret = Date.now();
-        const kopi = JSON.parse(JSON.stringify(rec));
-        if (ventende) { ventende.kopi = kopi; return gemKoe; }
-        const naeste = { kopi };
-        ventende = naeste;
-        // Et gem, der lykkes, skjuler ⚠ «ikke gemt», når ingen tegning mangler sit gem (efterGem). Fejler gemmet, huskes
-        // kopien i `ugemt`; et nyt gem af tegningen har alt med, så det tager kopiens plads, når det starter (sec-F2).
-        gemKoe = gemKoe.then(() => {
-          if (ventende === naeste) ventende = null;
-          ugemt.delete(naeste.kopi.id);
-          return Gem.gem(naeste.kopi);
-        }).then(() => { fejlede = false; efterGem(); return true; },
-          (e) => { fejlede = true; ugemt.set(naeste.kopi.id, naeste.kopi); visFejl(e, true); return false; });
-        return gemKoe;
-      }
-      function planlaegGem() { clearTimeout(gemTimer); gemTimer = setTimeout(gemNu, 800); }
+      const gemmer = lavGemmer(() => rec);
+      const gemNu = gemmer.gemNu;
+      const planlaegGem = gemmer.planlaeg;
       function saetFelt(id, ny) {
         const r = sikr();
         const foer = r.felter[id] || null;
@@ -488,9 +499,7 @@
       document.addEventListener('visibilitychange', vedSkjul);
       document.addEventListener('keydown', vedTast);
       rydOp = () => {
-        // Et gem, der allerede er i gang, eller et nyt forsøg, hvis det seneste fejlede (fx fuldt lager, der er
-        // frigjort siden): et fejlet gemKoe ville ellers bare være svaret, og intet blev prøvet igen (sec-F2).
-        const gemt = (gemTimer || fejlede) ? gemNu() : gemKoe;
+        const gemt = gemmer.vedAfsked();
         ro.disconnect();
         pensel.fjern();
         document.removeEventListener('visibilitychange', vedSkjul);
