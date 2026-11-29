@@ -279,6 +279,7 @@
       const g = gruppe;
       if (!g) return Promise.resolve();
       g.classList.remove('lys');
+      if (roligt()) return Promise.resolve();      // uden bevægelse: trinet står bare klart (intet blink)
       const dele = Array.from(g.children);
       const nulstil = () => {
         for (const d of dele) {

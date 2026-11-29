@@ -1,6 +1,7 @@
 // Røgtest i WebKit (Playwright) i iPad-landskab (1180×820) og telefon (390×844): vælg tema → forside → tema →
 // tegning → farvelæg (spand, pensel, fortryd, viskelæder, autosave) → ✓ → Mine tegninger → genindlæs (gemt?).
-// Plus enkelttjek for fundene fra reviewet 19-11 (c1, c3, c5) i iPad-størrelse og fra UI-reviewet 19-11 og 26-11 (ui1–ui4).
+// Plus enkelttjek for fundene fra reviewet 19-11 (c1, c3, c5) i iPad-størrelse og fra UI-reviewet 19-11 og 26-11 (ui1–ui4),
+// og «Tegn med mig» (laer-ipad, laer-telefon, laer-moerk: iPad i mørkt tema og på papir) med skærmbilleder af hvert trin.
 // Kør gennem låsen (én browser ad gangen på pc'en):
 //   NODE_PATH=C:/Users/Jimmy/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules \
 //     bash ~/.claude/tung-koersel.sh "tegnevaerk: e2e" node test/test-e2e.js http://localhost:8090 test-resultater [tjek …]
@@ -365,9 +366,145 @@ async function ui4AdvarselFlytterIntet(browser) {
   tjek(!fund.length, fund.length + ' fejl:\n    ' + fund.join('\n    '));
 }
 
+// ---------- «Tegn med mig» (stadie 1) ----------
+// Skærmen passer i vinduet (ingen rulning), og hver synlig knap er en stor trykflade (≥ 52 px).
+async function layoutTjek(page, hvor) {
+  const r = await page.evaluate(() => ({
+    w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight,
+    vw: innerWidth, vh: innerHeight,
+    smaa: [...document.querySelectorAll('#app .knap')].map((k) => ({ k, r: k.getBoundingClientRect() }))
+      .filter(({ r: b }) => b.width && b.height && (b.width < 52 || b.height < 52))
+      .map(({ k, r: b }) => k.getAttribute('aria-label') + ' ' + Math.round(b.width) + '×' + Math.round(b.height)),
+  }));
+  tjek(r.w <= r.vw, hvor + ': siden er bredere end skærmen (' + r.w + ' > ' + r.vw + ')');
+  tjek(r.h <= r.vh + 1, hvor + ': siden ruller (' + r.h + ' > ' + r.vh + ')');
+  tjek(!r.smaa.length, hvor + ': for små knapper: ' + r.smaa.join(', '));
+}
+// Tegner en lektions-streg (enheder 0–1000 × 0–800) med musen på tavlen.
+async function tegnMedMus(page, tavle, punkter) {
+  const til = ([x, y]) => [tavle.x + x / 1000 * tavle.width, tavle.y + y / 800 * tavle.height];
+  const [x0, y0] = til(punkter[0]);
+  await page.mouse.move(x0, y0);
+  await page.mouse.down();
+  for (const q of punkter.slice(1)) { const [x, y] = til(q); await page.mouse.move(x, y, { steps: 2 }); }
+  await page.mouse.up();
+}
+// Vælg dino → Tegn med mig → Lille dino → papir eller iPad → følg trinene (på iPad: tegn hvert trin med musen) →
+// farv (spanden fylder inden for barnets streger) → Færdig → vis frem → Mine tegninger → genindlæs (gemt?).
+async function laerFlow(browser, st, { moerk, paaPapir }) {
+  const context = await browser.newContext({ viewport: { width: st.width, height: st.height }, hasTouch: true,
+    reducedMotion: 'reduce', colorScheme: moerk ? 'dark' : 'light' });
+  const page = await context.newPage();
+  const fejl = [];
+  page.on('pageerror', (e) => fejl.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') fejl.push('console: ' + m.text()); });
+  page.setDefaultTimeout(TIMEOUT);
+  let billeder = 0;
+  const navn = 'laer-' + st.navn + (moerk ? '-moerk' : '');
+  const billede = (n) => { billeder++; return page.screenshot({ path: path.join(UD, navn + '-' + n + '.png') }); };
+  const CSP_BILLEDE = 'console: Refused to apply a stylesheet because its hash, its nonce, or \'unsafe-inline\'';
+  const vent = (s) => page.waitForSelector('body[data-skaerm="' + s + '"]');
+  // Alle billeder på skærmen er hentet (ved første start henter service workeren hele appen, så de kan komme sent).
+  const billederKlar = () => page.waitForFunction(() =>
+    [...document.querySelectorAll('#app img')].every((i) => i.complete && i.naturalWidth > 0));
+
+  await page.goto(BASE + '/');
+  await page.waitForSelector('body[data-skaerm="eget-tema"] .store-kort .laerer-kort img');
+  await page.click('.laerer-kort.dino');
+  await vent('forside');
+  await billederKlar();
+  await billede('1-forside');
+  await layoutTjek(page, 'forside');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);       // appen er gemt til brug uden net
+  await page.click('[aria-label="Tegn med mig"]');
+  await vent('lektioner');
+  await page.waitForFunction(() => document.querySelectorAll('.lektion-kort img').length === self.LEKTIONER.length);
+  await billederKlar();
+  await billede('2-lektioner');
+  await layoutTjek(page, 'lektioner');
+  await page.click('[aria-label="Lille dino"]');
+  await vent('valg');
+  await layoutTjek(page, 'valg');
+  if (st.navn === 'telefon') await billede('3-valg');
+  await page.click(paaPapir ? '[aria-label="Tegn på papir"]' : '[aria-label="Tegn på iPad"]');
+  await vent('lektion');
+  const lek = await page.evaluate(() => self.LEKTIONER.find((l) => l.id === 'lille-dino'));
+  let streger = 0;
+  for (let i = 0; i < lek.trin.length; i++) {
+    const t = lek.trin[i];
+    await page.waitForFunction((n) => document.querySelectorAll('.prikker i.nu').length === 1 &&
+      [...document.querySelectorAll('.prikker i')].findIndex((x) => x.classList.contains('nu')) === n, i);
+    await billederKlar();
+    if (i === 0) { await billede('4-lektion-trin1'); await layoutTjek(page, 'lektion'); }
+    if (!paaPapir) {
+      const tavle = await page.locator('.tavle').boundingBox();
+      for (const s of t.streger) { await tegnMedMus(page, tavle, s.z ? s.p.concat([s.p[0]]) : s.p); streger++; }
+      for (const [cx, cy, r] of t.cirkler) {
+        const ring = Array.from({ length: 9 }, (_, k) => [cx + r * 0.6 * Math.cos(k * Math.PI / 4), cy + r * 0.6 * Math.sin(k * Math.PI / 4)]);
+        await tegnMedMus(page, tavle, ring);
+        streger++;
+      }
+    }
+    if (i === 4) await billede('5-lektion-trin5');
+    await page.click('[aria-label="Næste"]');
+  }
+  if (!paaPapir) {
+    await vent('farv');
+    await layoutTjek(page, 'farv');
+    const tavle = await page.locator('.tavle').boundingBox();
+    const tryk = async (farve, [x, y]) => {
+      await page.click('[data-farve="' + farve + '"]');
+      await page.mouse.click(tavle.x + x / 1000 * tavle.width, tavle.y + y / 800 * tavle.height);
+    };
+    for (const [x, y, f] of lek.maal.froe) await tryk(f, [x, y]);
+    for (const q of [[650, 420], [380, 700], [580, 690], [300, 520]]) await tryk(lek.maal.inde, q);
+    await page.waitForTimeout(1200);                                          // autosave efter 0,8 s
+    await billede('6-farv');
+    await page.click('[aria-label="Færdig"]');
+  }
+  await vent('vis');
+  await page.waitForTimeout(400);
+  await billederKlar();
+  await billede(paaPapir ? '6-vis-papir' : '7-vis');
+  await layoutTjek(page, 'vis');
+  const gemt = (await gemte(page)).filter((r) => r.slags === 'trin');
+  if (paaPapir) {
+    tjek(gemt.length === 0, 'på papir blev der gemt en tegning');
+  } else {
+    tjek(gemt.length === 1, 'forventede 1 lektionstegning, fik ' + gemt.length);
+    const r = gemt[0];
+    tjek(r.motiv === 'lille-dino' && r.faerdig === true, 'lektionstegningen er ikke gemt som færdig: ' + JSON.stringify({ m: r.motiv, f: r.faerdig }));
+    tjek(r.streger.length === streger, 'forventede ' + streger + ' streger, fik ' + r.streger.length);
+    tjek(Object.keys(r.felter).length >= 4, 'for få farvede felter: ' + Object.keys(r.felter).length);
+    await page.click('[aria-label="Mine tegninger"]');
+    await page.waitForSelector('body[data-skaerm="galleri"] .vaeg .gitter .flise.ny .mini img');
+    await page.waitForFunction(() => { const i = document.querySelector('.flise.ny .mini img'); return i.complete && i.naturalWidth; });
+    await page.waitForTimeout(800);
+    await billede('8-galleri');
+    await page.reload();
+    await vent('forside');
+    await page.waitForFunction(() => document.querySelector('.antal').textContent === '1');
+    await page.waitForFunction(() => { const i = document.querySelector('.vaeg-mini .mini img'); return i && i.complete && i.naturalWidth; });
+    await billede('9-forside-med-tegning');
+    // En færdig lektionstegning åbnes fra Mine tegninger direkte i vis frem
+    await page.click('[aria-label="Mine tegninger"]');
+    await page.click('.vaeg .gitter .flise >> nth=0');
+    await vent('vis');
+  }
+  tjek(await page.isHidden('#advarsel'), 'advarslen vises: ' + await page.getAttribute('#advarsel', 'title'));
+  const cspBilleder = fejl.filter((f) => f.startsWith(CSP_BILLEDE));
+  const rigtige = fejl.filter((f) => !f.startsWith(CSP_BILLEDE));
+  if (cspBilleder.length > billeder) rigtige.push(cspBilleder.length + ' CSP-fejl, men kun ' + billeder + ' skærmbilleder');
+  tjek(!rigtige.length, 'fejl i siden:\n  ' + rigtige.join('\n  '));
+  await context.close();
+}
+
 const TJEK = [
   { navn: 'roeg-ipad', fn: (b) => koer(b, STØRRELSER[0]) },
   { navn: 'roeg-telefon', fn: (b) => koer(b, STØRRELSER[1]) },
+  { navn: 'laer-ipad', fn: (b) => laerFlow(b, STØRRELSER[0], { moerk: false, paaPapir: false }) },
+  { navn: 'laer-telefon', fn: (b) => laerFlow(b, STØRRELSER[1], { moerk: false, paaPapir: false }) },
+  { navn: 'laer-moerk', fn: (b) => laerFlow(b, STØRRELSER[0], { moerk: true, paaPapir: true }) },
   { navn: 'c1', fn: c1IndexedDbLukket },
   { navn: 'c3', fn: c3GenindlaesEfterGem },
   { navn: 'c5', fn: c5FejlOgFest },

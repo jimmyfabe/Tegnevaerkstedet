@@ -30,6 +30,54 @@
     farve: '<circle cx="32" cy="32" r="22" /><circle cx="24" cy="24" r="4" /><circle cx="38" cy="22" r="4" /><circle cx="44" cy="34" r="4" />',
     tilbage: '<path d="M38 12 L18 32 L38 52" />',
     gave: '<rect x="10" y="26" width="44" height="28" rx="3" /><path d="M8 18 H56 V26 H8 Z M32 18 V54 M32 18 q-14 -14 -18 -4 q4 6 18 4 q14 -14 18 -4 q-4 6 -18 4" />',
+    lyd: '<path d="M10 25 H20 L34 13 V51 L20 39 H10 Z M43 24 q6 8 0 16 M50 17 q12 15 0 30" />',
+    igen: '<path d="M5 32 Q32 6 59 32 Q32 58 5 32 Z" /><circle cx="32" cy="32" r="9" />',   // et øje: se stregen igen
+    spil: '<path d="M22 13 L51 32 L22 51 Z" />',
+    blyant: '<path d="M11 53 L15 39 L43 11 L53 21 L25 49 Z M37 17 L47 27 M15 39 L25 49" />',
+  };
+  // «Tegn med mig» (laer.js + lektioner.js). Mangler de (fx i test-opstart.js), er appen den gamle farvelægningsbog.
+  const LEKTIONER = Array.isArray(self.LEKTIONER) ? self.LEKTIONER : [];
+  const laerKlar = () => !!self.Laer && LEKTIONER.length > 0;
+  // Lærerne er de to første temaer: barnets tema er dets lærer.
+  const LAERER = {
+    dino: { navn: 'Dinoen', billede: 'billeder/laerer-dino.png' },
+    enhjorning: { navn: 'Enhjørningen', billede: 'billeder/laerer-enhjorning.png' },
+  };
+  const REPLIK = {
+    hej: 'Hej! Skal vi tegne sammen?',
+    lektioner: 'Hvad skal vi tegne i dag?',
+    valg: 'Papir eller iPad? Du bestemmer.',
+    vis: 'Se, sådan tegnede du den!',
+    papir: 'Hold din tegning op. Den er din!',
+  };
+  const LAER_FARVER = ['#69db7c', '#ffd43b', '#ffa94d', '#ff8787', '#faa2c1', '#b197fc', '#74c0fc', '#c49a6c', '#ced4da',
+    '#ffffff'];
+  // Tegninger (egne SVG'er, ingen tekst): logoet, papir eller iPad, og paletten på Farvelæg-døren.
+  const TEGNING = {
+    logo: ['0 0 120 80', '<g fill="none" stroke-width="10"><path d="M12 74a48 48 0 0 1 96 0" stroke="#ff6b6b"/>' +
+      '<path d="M22 74a38 38 0 0 1 76 0" stroke="#ffa94d"/><path d="M32 74a28 28 0 0 1 56 0" stroke="#ffd43b"/>' +
+      '<path d="M42 74a18 18 0 0 1 36 0" stroke="#69db7c"/></g>'],
+    papir: ['0 0 240 180', '<g transform="rotate(-6 120 90)"><rect x="36" y="24" width="150" height="128" rx="6" ' +
+      'fill="#fff" stroke="#2b2118" stroke-width="5"/><path d="M66 124c0-32 18-56 46-56s42 20 42 44" fill="none" ' +
+      'stroke="#f76707" stroke-width="6" stroke-linecap="round"/></g><g transform="rotate(32 156 118)"><rect x="144" ' +
+      'y="20" width="24" height="80" rx="7" fill="#4dabf7" stroke="#2b2118" stroke-width="5"/><rect x="144" y="20" ' +
+      'width="24" height="24" rx="7" fill="#1c7ed6" stroke="#2b2118" stroke-width="5"/><path d="M148 100h16l-8 18z" ' +
+      'fill="#2b2118" stroke="#2b2118" stroke-width="3" stroke-linejoin="round"/></g>'],
+    ipad: ['0 0 240 180', '<rect x="22" y="24" width="186" height="132" rx="18" fill="#495057" stroke="#2b2118" ' +
+      'stroke-width="5"/><rect x="36" y="38" width="158" height="104" rx="6" fill="#fff"/><path d="M70 120c0-30 ' +
+      '16-52 42-52s38 18 38 38" fill="none" stroke="#f76707" stroke-width="6" stroke-linecap="round"/><g ' +
+      'transform="rotate(30 150 106)"><rect x="143" y="14" width="14" height="78" rx="4" fill="#f8f9fa" ' +
+      'stroke="#2b2118" stroke-width="4"/><path d="M143 92h14l-7 14z" fill="#adb5bd" stroke="#2b2118" ' +
+      'stroke-width="4" stroke-linejoin="round"/></g>'],
+    palet: ['0 0 200 160', '<path d="M98 16C46 16 14 48 16 86c2 40 42 62 76 54 18-4 14-22 30-26 16-4 34 8 52-6 ' +
+      '20-16 14-50-6-70C154 24 128 16 98 16z" fill="#fffdf7" stroke="#2b2118" stroke-width="6" ' +
+      'stroke-linejoin="round"/><circle cx="54" cy="70" r="14" fill="#ff8787" stroke="#2b2118" stroke-width="4"/>' +
+      '<circle cx="86" cy="44" r="14" fill="#ffd43b" stroke="#2b2118" stroke-width="4"/><circle cx="126" cy="44" ' +
+      'r="14" fill="#69db7c" stroke="#2b2118" stroke-width="4"/><circle cx="158" cy="68" r="14" fill="#74c0fc" ' +
+      'stroke="#2b2118" stroke-width="4"/><circle cx="66" cy="106" r="14" fill="#b197fc" stroke="#2b2118" ' +
+      'stroke-width="4"/><g transform="rotate(38 132 112)"><rect x="124" y="84" width="16" height="66" rx="7" ' +
+      'fill="#c49a6c" stroke="#2b2118" stroke-width="5"/><path d="M122 86h20l-3-20q-7-12-14 0z" fill="#ff8787" ' +
+      'stroke="#2b2118" stroke-width="5" stroke-linejoin="round"/></g>'],
   };
 
   let indst = Gem.indstillinger();
@@ -58,6 +106,21 @@
     s.setAttribute('class', 'ikon');
     s.innerHTML = IKON[navn];
     return s;
+  }
+  function tegning(navn, klasse) {
+    const s = document.createElementNS(Tegn.NS, 'svg');
+    s.setAttribute('viewBox', TEGNING[navn][0]);
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('class', 'tegning ' + (klasse || ''));
+    s.innerHTML = TEGNING[navn][1];
+    return s;
+  }
+  function billede(src, klasse) {
+    const i = el('img', klasse);
+    i.alt = '';
+    i.draggable = false;
+    i.src = src;
+    return i;
   }
   function knap(klasse, label, indhold, fn) {
     const b = el('button', 'knap ' + (klasse || ''), indhold);
@@ -252,13 +315,14 @@
     forladSkaerm();
     lukFejltekst();
     skaerm = navn;
+    if (self.Laer) Laer.tie();
     app.replaceChildren();
     document.body.dataset.skaerm = navn;
     document.body.dataset.tema = indst.tema || 'dino';
     window.scrollTo(0, 0);
     Promise.resolve().then(bygger).catch(visFejl);
   }
-  function hjemKnap() { return knap('hjem', 'Hjem', [ikon('hjem')], visForside); }
+  function hjemKnap() { return knap('hjem', 'Hjem', [ikon('hjem')], () => visForside()); }
   // En flise med et motiv som billede (med kladdens farver, hvis der er en).
   function motivFlise(info, rec, label, fn) {
     const b = knap('flise', label, [], fn);
@@ -268,16 +332,50 @@
     return b;
   }
 
-  // ---------- første gang: vælg dit tema ----------
+  function niveauPrikker(n) {
+    const prikker = el('span', 'niveau');
+    for (let i = 0; i < n; i++) prikker.appendChild(el('i'));
+    return prikker;
+  }
+
+  // ---------- læreren ----------
+  const laerer = () => (indst.tema === 'enhjorning' ? 'enhjorning' : 'dino');
+  // Temavalget huskes til næste start. Kan det ikke gemmes, bruges temaet alligevel (⚠ siger hvorfor).
+  function vaelgTema(id) {
+    try { indst = Gem.gemIndstillinger(Object.assign({}, indst, { tema: id })); } catch (e) { visFejl(e); indst.tema = id; }
+  }
+  // Læreren siger replikken (iPad'ens stemme), og den står i boblen til en voksen.
+  function sig(tekst, boble) {
+    if (boble) boble.textContent = tekst;
+    if (self.Laer) Laer.sig(tekst);
+  }
+  function bar(boern) { return el('div', 'bar', boern); }
+  function lydKnap(fn) { return knap('lyd', 'Sig det igen', [ikon('lyd')], fn); }
+  function laererMini(boble) { return el('div', 'midt', [billede(LAERER[laerer()].billede, 'maskot mini'), boble]); }
+  // Holder tavlen i 5:4 og så stor som muligt i holderen (minus kant på hver side). fn(w, h) ved hver ny størrelse.
+  function hold54(holder, tavle, kant, fn) {
+    const tilpas = () => {
+      const r = holder.getBoundingClientRect();
+      const w = Math.max(120, Math.min(r.width - 2 * kant, (r.height - 2 * kant) * 1.25));
+      tavle.style.width = w + 'px';
+      tavle.style.height = (w * 0.8) + 'px';
+      fn(w, w * 0.8);
+    };
+    const ro = new ResizeObserver(() => requestAnimationFrame(tilpas));
+    ro.observe(holder);
+    tilpas();
+    return ro;
+  }
+
+  // ---------- første gang: vælg din lærer (= dit tema) ----------
   function visVaelgEgetTema() {
     skift('eget-tema', () => {
       const raekke = el('div', 'store-kort');
       for (const t of TEMAER.slice(0, 2)) {
-        const info = nyMotivInfo(t.motiv);
-        if (!info) continue;
-        raekke.appendChild(motivFlise(info, null, t.navn, () => {
-          try { indst = Gem.gemIndstillinger(Object.assign({}, indst, { tema: t.id })); } catch (e) { visFejl(e); indst.tema = t.id; }
-          visForside();
+        const mini = el('div', 'mini', [billede(LAERER[t.id].billede, 'laerer-billede')]);
+        raekke.appendChild(knap('flise laerer-kort ' + t.id, t.navn, [mini], () => {
+          vaelgTema(t.id);
+          visForside(true);
         }));
       }
       app.appendChild(raekke);
@@ -296,24 +394,307 @@
     if (!ugemt.size && skaerm === her) location.reload();
   }
   // Skærmen skiftes altid straks (også når gemmet hænger); en ny udgave genindlæses bagefter.
-  function visForside() {
+  // hils === true: læreren er lige valgt og siger hej (ellers kun, når barnet trykker på den).
+  function visForside(hils) {
     const nyUdgave = genindlaesVedForside;
-    if (indst.tema) visForsiden(); else visVaelgEgetTema();
+    if (indst.tema) visForsiden(hils === true); else visVaelgEgetTema();
     if (nyUdgave) genindlaesNaarGemt(skaerm);
   }
-  function visForsiden() {
+  const lektion = (id) => LEKTIONER.find((l) => l.id === id) || null;
+  // Lektionerne med barnets eget tema først (ellers i lektioner.js' rækkefølge).
+  const lektionerEgneFoerst = () => LEKTIONER.filter((l) => l.tema === laerer()).concat(LEKTIONER.filter((l) => l.tema !== laerer()));
+  // Forsiden: læreren til venstre, den store dør «Tegn med mig» i midten, Farvelæg og Mine tegninger til højre.
+  function visForsiden(hils) {
     skift('forside', async () => {
-      const kort = el('div', 'forside-kort');
-      kort.appendChild(knap('stort start', 'Farvelæg', [ikon('farve')], visTemaer));
+      const L = laerer();
+      const boble = el('div', 'boble');
+      boble.textContent = REPLIK.hej;
+      const maskot = knap('maskot-knap', 'Hør igen', [billede(LAERER[L].billede, 'maskot vinker')], () => sig(REPLIK.hej, boble));
+      const vaelg = el('div', 'vaelg-laerer', TEMAER.slice(0, 2).map((t) => {
+        const b = knap('lille-laerer', LAERER[t.id].navn + ' er lærer', [billede(LAERER[t.id].billede)], () => {
+          vaelgTema(t.id);
+          visForsiden(true);
+        });
+        b.setAttribute('aria-pressed', String(t.id === L));
+        return b;
+      }));
+      const gitter = el('div', 'forside-gitter' + (laerKlar() ? '' : ' uden-laer'), [el('div', 'laerer', [boble, maskot, vaelg])]);
+      if (laerKlar()) {
+        gitter.appendChild(knap('doer tegn', 'Tegn med mig', [billede(lektionerEgneFoerst()[0].billede, 'doer-billede'),
+          ikon('blyant')], visLektioner));
+      }
       const antal = el('span', 'antal');
-      kort.appendChild(knap('stort galleri', 'Mine tegninger', [ikon('tegninger'), antal], () => visGalleri(null)));
-      app.appendChild(kort);
+      const vaegMini = el('span', 'vaeg-mini', [0, 1, 2].map(() => el('span', 'ramme ledig')));
+      gitter.appendChild(el('div', 'sidedoere', [
+        knap('doer stort start', 'Farvelæg', [tegning('palet')], visTemaer),
+        knap('doer stort galleri', 'Mine tegninger', [vaegMini, antal], () => visGalleri(null)),
+      ]));
+      const logo = el('div', 'logo', [tegning('logo')]);
+      logo.appendChild(el('span')).textContent = 'Tegneværkstedet';
+      app.appendChild(el('div', 'skaerm forside', [logo, gitter]));
       const v = el('div', 'version');
       v.textContent = self.VERSION || '';
       app.appendChild(v);
+      if (hils) sig(REPLIK.hej, boble);
       await gemUgemt();
       const liste = await Gem.alle();
       antal.textContent = liste.length ? String(liste.length) : '';
+      // Væggen på døren: de nyeste tegninger fra «Tegn med mig».
+      if (!laerKlar()) return;
+      liste.filter((r) => r.slags === 'trin' && lektion(r.motiv)).slice(0, 3).forEach((gemt, i) => {
+        const r = nyeste(gemt);
+        const ramme = el('span', 'ramme', [Laer.lavMini(lektion(r.motiv), r, visFejl)]);
+        vaegMini.replaceChild(ramme, vaegMini.children[i]);
+      });
+    });
+  }
+
+  // ---------- Tegn med mig: vælg lektion → papir eller iPad → trinene → farv → vis frem ----------
+  function visLektioner() {
+    skift('lektioner', async () => {
+      const boble = el('div', 'boble lille');
+      const gitter = el('div', 'lektioner-gitter');
+      app.appendChild(el('div', 'skaerm', [bar([hjemKnap(), laererMini(boble), lydKnap(() => sig(REPLIK.lektioner, boble))]),
+        el('div', 'lektioner-holder', [gitter])]));
+      sig(REPLIK.lektioner, boble);
+      // Ufærdige tegninger fortsættes, hvor barnet slap. Først når den forladte tegnings sidste gem er færdigt (L3).
+      let alle = [];
+      await afsked;
+      await gemUgemt();
+      try { alle = await Gem.alle(); } catch (e) { visFejl(e); }
+      for (const lek of lektionerEgneFoerst()) {
+        const kladde = nyeste(alle.find((r) => r.slags === 'trin' && r.motiv === lek.id && !r.faerdig)) || null;
+        const kort = knap('flise lektion-kort ' + lek.tema, lek.navn, [el('div', 'mini', [billede(lek.billede, 'lag')]),
+          niveauPrikker(lek.niveau)], () => (kladde ? aabnLektionsTegning(lek, kladde) : visValg(lek)));
+        if (kladde) kort.appendChild(el('span', 'maerke', [ikon('pensel')]));
+        gitter.appendChild(kort);
+      }
+    });
+  }
+
+  function visValg(lek) {
+    skift('valg', () => {
+      const boble = el('div', 'boble lille');
+      app.appendChild(el('div', 'skaerm', [
+        bar([hjemKnap(), laererMini(boble), lydKnap(() => sig(REPLIK.valg, boble))]),
+        el('div', 'valg-raekke', [
+          knap('valgkort papir', 'Tegn på papir', [tegning('papir')], () => visLektion(nySession(lek, null, true))),
+          knap('valgkort ipad', 'Tegn på iPad', [tegning('ipad')], () => visLektion(nySession(lek, null, false))),
+        ]),
+      ]));
+      sig(REPLIK.valg, boble);
+    });
+  }
+
+  // Én lektionstegning fra trin til vis frem. Gemmekøen er fælles for skærmene, så et gem fra trinene aldrig kan lande
+  // efter et nyere fra farvningen. På papir gemmes intet (barnet tegner på et rigtigt papir).
+  function nySession(lek, rec, paaPapir) {
+    const s = { lek, paaPapir, rec: rec ? JSON.parse(JSON.stringify(rec)) : null };
+    s.gemmer = lavGemmer(() => s.rec);
+    s.sikr = () => { if (!s.rec) s.rec = Gem.nyTegning(lek.id, 'trin'); return s.rec; };
+    return s;
+  }
+  // En gemt lektionstegning: færdig → vis frem; farvet → farv videre; ellers trinene forfra med barnets streger.
+  function aabnLektionsTegning(lek, rec) {
+    const s = nySession(lek, rec, false);
+    if (s.rec.faerdig) visVis(s, false);
+    else if (Object.keys(s.rec.felter).length) visFarv(s);
+    else visLektion(s);
+  }
+  // Gemmer, når appen lægges væk, og fjerner lytteren igen. Svarer med fjern-funktionen.
+  function gemVedSkjul(s) {
+    const vedSkjul = () => { if (document.visibilityState === 'hidden') s.gemmer.gemNu(); };
+    document.addEventListener('visibilitychange', vedSkjul);
+    return () => document.removeEventListener('visibilitychange', vedSkjul);
+  }
+
+  function visLektion(s) {
+    skift('lektion', () => {
+      const lek = s.lek;
+      let trin = 0;
+      const guide = Laer.lavGuide(lek, s.paaPapir);
+      const tavle = el('div', 'tavle', [guide.svg]);
+      let canvas = null;
+      let pensel = null;
+      if (!s.paaPapir) {
+        canvas = el('canvas', 'lag lag-pensel');
+        canvas.setAttribute('aria-label', 'Tegn her');
+        tavle.appendChild(canvas);
+        pensel = Tegn.lavPensel(canvas, {
+          vaerktoej: () => 'pensel',
+          farve: () => Laer.BLAEK,
+          bredde: () => Laer.STREG,
+          kunPenTegner: () => indst.kunPenTegner,
+          streger: () => (s.rec ? s.rec.streger : []),
+          vedStreg: (st) => { s.sikr().streger.push(st); s.gemmer.planlaeg(); },
+          vedSpand: () => {},
+          vedViskTryk: () => false,
+        });
+      }
+      const holder = el('div', 'holder', [tavle]);
+      const prikker = el('div', 'prikker');
+      prikker.setAttribute('aria-hidden', 'true');
+      const boble = el('div', 'boble');
+      const replik = () => lek.trin[trin].replik;
+      function visTrin() {
+        prikker.replaceChildren(...lek.trin.map((_, i) => el('i', i < trin ? 'gjort' : i === trin ? 'nu' : '')));
+        guide.vis(trin);
+        sig(replik(), boble);
+        guide.spil().catch(visFejl);
+      }
+      const knapper = [knap('igen', 'Vis stregen igen', [ikon('igen')], () => {
+        guide.vis(trin);
+        guide.spil().catch(visFejl);
+      })];
+      if (pensel) {
+        knapper.push(knap('fortryd', 'Fortryd', [ikon('fortryd')], () => {
+          if (!s.rec || !s.rec.streger.length) return;
+          s.rec.streger.pop();
+          pensel.tegnIgen();
+          s.gemmer.planlaeg();
+        }));
+      }
+      knapper.push(knap('ok', 'Næste', [ikon('ok')], () => {
+        if (trin < lek.trin.length - 1) { trin++; visTrin(); return; }
+        if (s.paaPapir) visVis(s, true); else visFarv(s);
+      }));
+      const side = el('div', 'side', [billede(LAERER[laerer()].billede, 'maskot peger'), boble, el('div', 'knapper', knapper)]);
+      app.appendChild(el('div', 'skaerm', [bar([hjemKnap(), prikker, lydKnap(() => sig(replik(), boble))]),
+        el('div', 'lektion-gitter', [holder, side])]));
+      const ro = hold54(holder, tavle, 8, (w, h) => { if (canvas && Tegn.saetStoerrelse(canvas, w, h)) pensel.tegnIgen(); });
+      if (pensel) pensel.tegnIgen();
+      visTrin();
+      const fjernSkjul = gemVedSkjul(s);
+      rydOp = () => {
+        guide.stop();
+        ro.disconnect();
+        if (pensel) pensel.fjern();
+        fjernSkjul();
+        return s.gemmer.vedAfsked();
+      };
+    });
+  }
+
+  // Barnet farver sin egen tegning: spanden fylder inden for barnets streger og lektionens (usynlige) streger.
+  function visFarv(s) {
+    skift('farv', () => {
+      const lek = s.lek;
+      const streger = () => (s.rec ? s.rec.streger : []);
+      const fyld = Laer.lavFyld(lek, streger());
+      if (s.rec) fyld.afspil(s.rec.felter);
+      fyld.canvas.className = 'lag';
+      const blaek = el('canvas', 'lag lag-pensel');
+      blaek.setAttribute('aria-label', 'Tryk for at farve');
+      const tavle = el('div', 'tavle', [fyld.canvas, Laer.svagGuide(lek), blaek]);
+      const handlinger = [];
+      let farve = LAER_FARVER[0];
+      const pensel = Tegn.lavPensel(blaek, {
+        vaerktoej: () => 'spand',
+        farve: () => farve,
+        bredde: () => Laer.STREG,
+        kunPenTegner: () => indst.kunPenTegner,
+        streger,
+        vedStreg: () => {},
+        vedSpand: (cx, cy) => {
+          const r = blaek.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          const k = fyld.fyld((cx - r.left) / r.width * Laer.W, (cy - r.top) / r.height * Laer.H, farve);
+          if (!k) return;
+          const rec = s.sikr();
+          const foer = rec.felter[k] || null;
+          if (foer === farve) return;
+          rec.felter[k] = farve;
+          handlinger.push({ k, foer });
+          s.gemmer.planlaeg();
+        },
+        vedViskTryk: () => false,
+      });
+      const farveKnapper = LAER_FARVER.map((f) => {
+        const prik = el('i');
+        prik.style.background = f;
+        const b = knap('farve', 'Farve', [prik], () => {
+          farve = f;
+          farveKnapper.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        });
+        b.dataset.farve = f;
+        b.setAttribute('aria-pressed', String(f === farve));
+        return b;
+      });
+      const boble = el('div', 'boble lille');
+      const fortryd = knap('fortryd', 'Fortryd', [ikon('fortryd')], () => {
+        const h = handlinger.pop();
+        if (!h || !s.rec) return;
+        if (h.foer) s.rec.felter[h.k] = h.foer; else delete s.rec.felter[h.k];
+        fyld.saet(h.k, h.foer);
+        s.gemmer.planlaeg();
+      });
+      const faerdig = knap('ok', 'Færdig', [ikon('ok')], async () => {
+        if (!s.rec) { visVis(s, true); return; }
+        s.rec.faerdig = true;
+        if (!(await s.gemmer.gemNu())) { s.rec.faerdig = false; return; }   // ikke gemt: bliv, ⚠ viser hvorfor
+        if (skaerm === 'farv') visVis(s, true);
+      });
+      const holder = el('div', 'holder', [tavle]);
+      app.appendChild(el('div', 'skaerm', [bar([hjemKnap(), laererMini(boble), lydKnap(() => sig(lek.farv, boble))]),
+        el('div', 'farv-gitter', [holder, el('div', 'side', [el('div', 'palet', farveKnapper), el('div', 'knapper', [fortryd, faerdig])])])]));
+      const ro = hold54(holder, tavle, 8, (w, h) => { if (Tegn.saetStoerrelse(blaek, w, h)) pensel.tegnIgen(); });
+      pensel.tegnIgen();
+      sig(lek.farv, boble);
+      const fjernSkjul = gemVedSkjul(s);
+      rydOp = () => {
+        ro.disconnect();
+        pensel.fjern();
+        fjernSkjul();
+        return s.gemmer.vedAfsked();
+      };
+    });
+  }
+
+  // Vis frem: en film af tegningen i en træramme. På papir (eller uden streger): lektionens film og mål-billedet.
+  function visVis(s, fejr) {
+    skift('vis', () => {
+      const lek = s.lek;
+      const egen = !s.paaPapir && !!s.rec && s.rec.streger.length > 0;
+      const film = el('canvas', 'lag');
+      film.setAttribute('role', 'img');
+      film.setAttribute('aria-label', 'Din tegning');
+      const tavle = el('div', 'tavle ramme', [film]);
+      const holder = el('div', 'holder', [tavle]);
+      let streger = Laer.somStreger(lek);
+      let fyld = null;
+      let klar = Promise.resolve();
+      if (egen) {
+        const f = Laer.lavFyld(lek, s.rec.streger);
+        f.afspil(s.rec.felter);
+        streger = s.rec.streger;
+        fyld = f.canvas;
+      } else {
+        const maal = billede(lek.billede);
+        klar = (maal.decode ? maal.decode() : Promise.resolve()).then(() => { fyld = maal; }, () => null);
+      }
+      let filmen = null;
+      const spil = () => {
+        if (filmen) filmen.stop();
+        filmen = Laer.spilFilm(film, streger, fyld);
+      };
+      const boble = el('div', 'boble');
+      const knapper = [knap('spil', 'Se filmen igen', [ikon('spil')], spil)];
+      if (egen) knapper.push(knap('galleri-knap', 'Mine tegninger', [ikon('tegninger')], () => visGalleri(s.rec.id)));
+      const side = el('div', 'side', [billede(LAERER[laerer()].billede, 'maskot' + (fejr ? ' jubler' : '')), boble,
+        el('div', 'knapper', knapper)]);
+      app.appendChild(el('div', 'skaerm', [bar([hjemKnap(), el('span'), lydKnap(() => sig(egen ? REPLIK.vis : REPLIK.papir, boble))]),
+        el('div', 'vis-gitter', [holder, side])]));
+      // Træets kant (22 px) ligger uden for tavlen. Skifter størrelsen (fx iPad'en vendes), spiller filmen igen.
+      let klarTil = false;
+      const ro = hold54(holder, tavle, 28, (w, h) => { if (Tegn.saetStoerrelse(film, w, h) && klarTil) spil(); });
+      klar.then(() => { klarTil = true; if (skaerm === 'vis') spil(); });
+      sig(egen ? REPLIK.vis : REPLIK.papir, boble);
+      if (fejr) fest();
+      rydOp = () => {
+        if (filmen) filmen.stop();
+        ro.disconnect();
+        return s.gemmer.vedAfsked();
+      };
     });
   }
 
@@ -524,29 +905,39 @@
     setTimeout(() => lag.remove(), 2200);
   }
 
-  // ---------- mine tegninger ----------
+  // ---------- mine tegninger (en opslagstavle med farvelægninger og tegninger fra «Tegn med mig») ----------
+  // En lektionstegning vises kun, når lektionen findes i denne udgave; ellers bliver den liggende urørt i lageret.
+  function galleriFlise(r) {
+    if (r.slags === 'trin') {
+      const lek = laerKlar() ? lektion(r.motiv) : null;
+      return lek && knap('flise', lek.navn, [Laer.lavMini(lek, r, visFejl)], () => aabnLektionsTegning(lek, r));
+    }
+    const info = r.slags === 'farvelaeg' ? nyMotivInfo(r.motiv) : null;
+    return info && motivFlise(info, r, info.navn, () => visFarvelaeg(info, r));
+  }
   function visGalleri(nyId) {
     skift('galleri', async () => {
       app.appendChild(el('div', 'topbar', [hjemKnap()]));
       const gitter = el('div', 'gitter');
-      app.appendChild(gitter);
+      app.appendChild(el('div', 'vaeg', [gitter]));
       await afsked;                         // den forladte tegnings sidste gem først (L3)
       await gemUgemt();
-      const liste = (await Gem.alle()).filter((r) => r.slags === 'farvelaeg' && nyMotivInfo(r.motiv));
-      if (!liste.length) {
+      const fliser = [];
+      for (const gemt of await Gem.alle()) {
+        const r = nyeste(gemt);
+        const f = galleriFlise(r);
+        if (!f) continue;
+        if (!r.faerdig) f.appendChild(el('span', 'maerke', [ikon('pensel')]));
+        if (r.id === nyId) f.classList.add('ny');
+        fliser.push(f);
+      }
+      if (!fliser.length) {
         const tom = el('div', 'tom', [ikon('tegninger')]);
         tom.setAttribute('aria-label', 'Ingen tegninger endnu');
         gitter.appendChild(tom);
         return;
       }
-      for (const gemt of liste) {
-        const r = nyeste(gemt);
-        const info = nyMotivInfo(r.motiv);
-        const f = motivFlise(info, r, info.navn, () => visFarvelaeg(info, r));
-        if (!r.faerdig) f.appendChild(el('span', 'maerke', [ikon('pensel')]));
-        if (r.id === nyId) f.classList.add('ny');
-        gitter.appendChild(f);
-      }
+      fliser.forEach((f) => gitter.appendChild(f));
     });
   }
 
