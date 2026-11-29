@@ -1,5 +1,50 @@
 # STATUS — Tegneværkstedet (arbejdsnavn)
 
+## 29-11-2026 kl. 21:04 — Stadie 1 af «Tegn med mig» på gren `tegn-med-mig-1` (v0.3.0-udv.3, intet live, **ikke gennemgået**)
+Grenen er lavet fra `master` (v0.2.11). Den har ikke `v0212`-rettelserne og heller ikke STATUS-afsnittet fra 28-11, som kun ligger på `v0212`.
+
+Børnene lærer at tegne trin for trin efter en model, i stedet for at farvelægge:
+- **Forside:** læreren (dino eller enhjørning) med taleboble, en stor dør «Tegn med mig», Farvelæg og en opslagstavle af kork med de 3 nyeste tegninger og et tal.
+- **Lektioner:** 4 lektioner, 2 pr. lærer, med lærerens egne øverst. Under hver tegning står prikker for sværhedsgraden.
+- **Papir eller iPad:** to store kort. Valget gælder lektionen.
+- **Trin for trin:** stregen tegner sig selv med en grøn startprik, og læreren siger replikken. Der er knapper til «se stregen igen» (øje), Fortryd (kun på iPad) og ✓. Prikker øverst viser trinnene.
+- **Farv:** barnet farver sin egen tegning med spanden: 10 farver og Fortryd.
+- **Vis frem:** tegningen står i en træramme, og filmen viser den blive tegnet. Derfra er der en knap til Mine tegninger.
+- **Mine tegninger:** en opslagstavle af kork. Ufærdige lektioner har et mærke og fortsætter, hvor de slap.
+- Farvelæg (det gamle spor) er uændret.
+
+Lektionstegninger gemmes som `slags: 'trin'` i det eksisterende format: **ingen FORMAT-ændring og ingen migrering**.
+
+**Se det lokalt (PowerShell, i projektmappen):**
+```
+git worktree add ..\tegn-med-mig-1 tegn-med-mig-1 ; py -m http.server 8094 --bind 127.0.0.1 --directory ..\tegn-med-mig-1
+```
+Åbn derefter http://localhost:8094.
+
+**Tjek:**
+- `node test/alle.js`: 13/13 grønne.
+- e2e gennem låsen: 12/12 grønne, med de nye `laer-ipad` (1180×820), `laer-telefon` (390×844) og `laer-moerk` (mørkt tema, papir-sporet). Hver af dem tegner hele den lille dino med musen, farver, viser frem, finder tegningen i galleriet efter genindlæsning og tjekker:
+  - at intet ruller;
+  - at alle knapper er mindst 52 px;
+  - at der ingen CSP-fejl er.
+- Skærmbilleder: `kladde/ny-retning/stadie1/` (gitignoreret).
+- **Ikke afprøvet på en rigtig iPad eller iPhone.** Der er hverken kørt ui-reviewer eller code-reviewer endnu.
+
+**Virker ikke / usikkert:**
+- Ingen Røst-stemme endnu. Læreren taler med iPad'ens indbyggede stemme (`speechSynthesis`), og kvaliteten er ukendt.
+- Første gang appen åbnes, kan billederne komme ca. 2 s for sent, mens service workeren henter alle filer. Fra anden gang kommer de fra cachen.
+- En ufærdig lektion fortsætter med de gemte streger, men starter forfra på trin 1.
+- Gavetælleren tæller nu også lektionstegninger.
+- Lærerbillederne fylder ca. 300 KB hver.
+- Lærerne hedder midlertidigt «Dinoen» og «Enhjørningen».
+
+**Afventer Jimmy (29-11)** — de 5 valg fra «Til far» (28-11). Jeg har valgt og bygget efter min anbefaling; alternativet står efter «ellers»:
+1. **Retningen «Tegn med mig»:** ja, bygget som stadie 1. Ellers: bliv ved farvelægning og ryd kun op i v0.2.12.
+2. **v0.2.11 bliver live:** intet er pushet eller flettet. Ellers: udgiv stadie 1 nu, uden test på en rigtig iPad.
+3. **Plakaterne som privat pakke:** de kommer aldrig i repoet, og lektionerne er tegnet med kode. Ellers: plakaterne i appen, men kun hvis repoet ikke længere er offentligt.
+4. **Maskotterne som lærere:** ja, læreren følger temaet, og pigerne kan skifte lærer på forsiden. De skal selv give dem navne. Ellers: én fælles lærer.
+5. **To FLUX-nætter:** først efter dit ja til stadie 1, til flere lærerudtryk og lektionsmodeller. Stadie 1 bruger kun de FLUX-maskotter, der findes, og 4 lektioner, der er tegnet med kode. Ellers: kør nætterne nu, før retningen er afprøvet.
+
 ## 27-11-2026 kl. 19:46 — v0.2.11: nyt app-ikon (pushet af Claude, `4bf4200`)
 Regnbuen og penslen på fuld himmelblå baggrund, som Tumbi og Lystårnet: motivet er større og centreret (lukker LAV «motivet i ikonet sidder lavt»), inderste bånd er lilla for kontrast mod himlen, og stjerneglimtene er fri af regnbuen.
 Tjek: alle 11 enhedstests grønne, røgtest som Pages (`roeg-ipad`, `roeg-telefon`, `c3`) grøn, og PNG 512/180 set med øjnene. Ingen ui-reviewer: ikonet ses kun på hjemmeskærmen, ikke i appen. Ikonet vises først på iPad'en, når det gamle hjemmeskærmsikon er fjernet og tilføjet igen.
