@@ -21,7 +21,7 @@ if (!ens(regler['img-src'], ["'self'", 'blob:'])) fejl.push("img-src skal være 
 if (!ens(regler['script-src'], ["'self'"])) fejl.push("script-src skal være 'self' (er: " + regler['script-src'] + ')');
 
 // Ingen app-fil må have brug for data: (ellers ville CSP'en bryde den). CSP-linjen selv tæller ikke med.
-for (const f of ['index.html', 'app.js', 'app.css', 'gem.js', 'tegn.js', 'manifest.json']) {
+for (const f of ['index.html', 'app.js', 'app.css', 'gem.js', 'tegn.js', 'laer.js', 'lektioner.js', 'manifest.json']) {
   const tekst = fs.readFileSync(path.join(ROD, f), 'utf8').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
   if (/\bdata:/.test(tekst)) fejl.push(f + ' bruger en data:-adresse, som CSP\'en ikke tillader');
 }

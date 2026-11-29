@@ -1,7 +1,7 @@
 // Service worker: gør appen brugbar uden net. Alle filer i FILER + alle motiver gemmes ved installation.
 // Hæv VERSION (samme som version.js) ved hver udgivelse, ellers får iPad'erne aldrig den nye udgave.
 'use strict';
-const VERSION = 'v0.3.0-udv.1';
+const VERSION = 'v0.3.0-udv.2';
 const CACHE = 'tegnevaerk-' + VERSION;
 importScripts('motiver.js'); // self.MOTIVER: listen over motivfiler
 
@@ -12,12 +12,20 @@ const FILER = [
   'app.js',
   'gem.js',
   'tegn.js',
+  'laer.js',
+  'lektioner.js',
   'motiver.js',
   'version.js',
   'manifest.json',
   'ikoner/ikon-180.png',
   'ikoner/ikon-192.png',
   'ikoner/ikon-512.png',
+  'billeder/laerer-dino.png',
+  'billeder/laerer-enhjorning.png',
+  'lektioner/krone.png',
+  'lektioner/lille-dino.png',
+  'lektioner/regnbue.png',
+  'lektioner/vulkan.png',
 ];
 
 function alleFiler() {
