@@ -451,6 +451,18 @@ async function laerFlow(browser, st, { moerk, paaPapir }) {
   await billede('1-forside');
   await layoutTjek(page, 'forside');
   await versionsmaerkeFrit(page, navn);
+  // Fokusringen (tastaturcoveret) er tyk og står ud fra himlen: blæk på den lyse himmel, gul på den mørke.
+  let ring = null;
+  for (let n = 0; n < 6 && !(ring && ring.knap); n++) {
+    await page.keyboard.press('Tab');
+    ring = await page.evaluate(() => {
+      const e = document.activeElement;
+      const c = getComputedStyle(e);
+      return { knap: e.classList.contains('knap'), navn: e.getAttribute('aria-label'), w: c.outlineWidth, stil: c.outlineStyle, farve: c.outlineColor };
+    });
+  }
+  tjek(ring.knap && ring.stil === 'solid' && parseFloat(ring.w) >= 5 &&
+    ring.farve === (moerk ? 'rgb(255, 212, 59)' : 'rgb(43, 33, 24)'), 'fokusringen er tynd eller uden kontrast: ' + JSON.stringify(ring));
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);       // appen er gemt til brug uden net
   await page.click('[aria-label="Tegn med mig"]');
   await vent('lektioner');

@@ -24,6 +24,7 @@
   --logo: var(--streg);
   --logo-skygge: var(--hvid);
   --tekst-paa-himmel: #3d4f63;
+  --fokus: var(--streg);
   --tema: #2f9e44;
   --tema-lys: var(--groen-lys);
   --rund: 22px;
@@ -37,6 +38,7 @@
     --logo: #fffdf7;
     --logo-skygge: #0b1d36;
     --tekst-paa-himmel: #c5d6ea;
+    --fokus: var(--gul);
   }
 }
 body[data-tema="enhjorning"] { --tema: #d6336c; --tema-lys: var(--lilla-lys); }
@@ -85,7 +87,9 @@ img { -webkit-user-drag: none; }
   transition: transform 0.08s, box-shadow 0.08s;
 }
 .knap:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--streg); }
-.knap:focus-visible { outline: 4px solid var(--orange); outline-offset: 4px; }
+/* Fokusringen (iPad'ens tastaturcover): tyk og med kontrast til himlen. Orange havde kun 1,7–2,3:1 mod den lyse himmel;
+   blæk har 9–12:1 mod den lyse og gul 9–12:1 mod den mørke. Afstanden adskiller den fra knappens egen kant */
+.knap:focus-visible { outline: 5px solid var(--fokus); outline-offset: 4px; }
 .knap[aria-pressed="true"] { background: var(--gul); }
 .knap > * { pointer-events: none; }
 .ikon {
@@ -566,7 +570,7 @@ body[data-vaerktoej="spand"] .lag-pensel, body[data-skaerm="farv"] .lag-pensel {
   cursor: pointer;
   touch-action: manipulation;
 }
-.advarsel:focus-visible { outline: 4px solid var(--orange); outline-offset: 2px; }
+.advarsel:focus-visible { outline: 5px solid var(--fokus); outline-offset: 2px; }
 .advarsel[hidden] { display: none; }
 /* Forklaringen til en voksen, til venstre for ⚠. På farvelæg-skærmen også til venstre for farvesøjlen, så den ligger
    over papiret og aldrig over farverne: skærmkant 10 + søjlen (6 + 60 + 8 + 60 + 6) + mellemrum 10. */
