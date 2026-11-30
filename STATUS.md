@@ -1,6 +1,47 @@
 # STATUS — Tegneværkstedet (arbejdsnavn)
 
-## 29-11-2026 kl. 21:04 — Stadie 1 af «Tegn med mig» på gren `tegn-med-mig-1` (v0.3.0-udv.3, intet live, **ikke gennemgået**)
+## 30-11-2026 kl. 01:23 — Review af stadie 1: ui-reviewer + code-reviewer (kun fund, intet rettet)
+**Dom:** klar til, at Jimmy ser den på en iPad på langs. Må **ikke** flettes eller udgives, før M1, M4, U1–U3 og helst M3 er klaret. Ingen høje fund. 7 mellem og 21 lave. `node test/alle.js` er 13/13 grønne.
+
+**Mellem, kode** (M1 og U3 er efterprøvet i koden af hovedsessionen):
+- **M1** `app.js:583` (visFarv) og `:667` (visVis): `Laer.lavFyld` kører, før skærmen har en Hjem-knap. Kaster den (canvas-hukommelsen er brugt op på iPad), står barnet med en tom skærm og ⚠. Det er samme fejl som G3 på `v0212`.
+- **M2** `laer.js:177,183-186`: nøglerne til de gemte farver er bundet til lektionens geometri. Ændres en udgivet lektion, lander farverne i forkerte felter. Mangler en fingeraftryk-test.
+- **M3** e2e kører altid med `reducedMotion`. Derfor testes «stregen tegner sig selv» og filmen aldrig. `test-opstart` indlæser ikke laer.js/lektioner.js, så fejlvejene (fejlet gem, genoptagelse) er utestede.
+- **M4** spidsen er `-udv.3` og mangler `v0212`. Før fletning: rebase på v0212 (konflikter i visForsiden/visFarvelaeg), hæv til v0.3.0 og kør `test-sw --opdater`.
+
+**Mellem, UI** (skærmbilleder i kladdemappen `review-ui/billeder/`):
+- **U1** Lektionsvalg på telefon på langs (844×390): kortene skubbes op under topbaren og kan ikke rulles frem. Årsag: `align-items:center` + `overflow:auto` i `.lektioner-holder` (`app.css:260`). Rettelse: `safe center`. Det rammer også iPad, når der kommer flere lektioner.
+- **U2** Lektion og Farv på telefon på langs: ✓ og Færdig er skåret af, og paletten dækker «Sig det igen». Der er ingen media query for lav højde.
+- **U3** Papir-kortet: den generelle `.papir` (`app.css:434`) overskriver `.valgkort` (`:282`), så hjørnerne bliver firkantede og skyggen en anden. Rettelse: omdøb klassen i `app.js:481`.
+
+**Lave** (kort):
+- Kode:
+  - korkvæggen læser før gemmet lander (som LAV 7);
+  - tre nye canvas pr. miniature;
+  - farvernes rækkefølge i overlap;
+  - slugte fejl (`decode`, `billede()` uden onerror, `sig()` uden onerror);
+  - tal-parseren i `lav-lektioner.js` godtager `L. 30`;
+  - `--tjek` ser ikke forældede PNG'er;
+  - «Næste» uden dobbelttryk-spærre;
+  - tekst i boble og logo på børneskærme (Jimmys valg);
+  - `slags:'trin'` betyder nu lektion (skriv det i gem.js);
+  - gavetælleren (bevidst).
+- UI:
+  - startprikken er 11 px og stregen 4 px på mobil;
+  - guiden ligger under barnets blæk;
+  - ✓ hopper 12 px mellem trin;
+  - korkvæggens miniaturer er små;
+  - mørkt tema gør knapperne flade;
+  - versionsmærket dækker døren på mobil;
+  - iPad på højkant har en tom flade;
+  - niveauprikken har lærerens farve;
+  - Hjem er 56 px i Mine tegninger;
+  - små grafikfejl (regnbue i skyer, lyserød lava, beige pupil-skive, guidestumper i kronen);
+  - fokusringen er tynd.
+
+**Ikke set:** rigtig iPad/Safari (touch, Pencil, tale, et barns skæve streger), Vulkan-lektionen, mange tegninger i galleriet og mørkt tema i andre størrelser.
+
+## 29-11-2026 kl. 21:04 — Stadie 1 af «Tegn med mig» på gren `tegn-med-mig-1` (v0.3.0-udv.3, intet live, gennemgået 30-11, se ovenfor)
 Grenen er lavet fra `master` (v0.2.11). Den har ikke `v0212`-rettelserne og heller ikke STATUS-afsnittet fra 28-11, som kun ligger på `v0212`.
 
 Børnene lærer at tegne trin for trin efter en model, i stedet for at farvelægge:
