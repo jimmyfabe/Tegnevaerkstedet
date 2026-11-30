@@ -541,6 +541,9 @@
     return () => document.removeEventListener('visibilitychange', vedSkjul);
   }
 
+  // Et dobbelttryk på ✓ springer ikke et trin over: når et trin vises, tager ✓ først imod igen efter NAESTE_PAUSE ms.
+  // Imens er den aria-disabled (en skærmlæser siger det, og e2e venter på den), men den ser ens ud, så den ikke blinker.
+  const NAESTE_PAUSE = 400;
   function visLektion(s) {
     skift('lektion', () => {
       const lek = s.lek;
@@ -569,9 +572,16 @@
       prikker.setAttribute('aria-hidden', 'true');
       const boble = el('div', 'boble');
       const replik = () => lek.trin[trin].replik;
+      let spaerNr = 0;
+      function spaerNaeste() {
+        const nr = ++spaerNr;
+        naeste.setAttribute('aria-disabled', 'true');
+        setTimeout(() => { if (nr === spaerNr) { spaerNr = 0; naeste.removeAttribute('aria-disabled'); } }, NAESTE_PAUSE);
+      }
       function visTrin() {
         prikker.replaceChildren(...lek.trin.map((_, i) => el('i', i < trin ? 'gjort' : i === trin ? 'nu' : '')));
         guide.vis(trin);
+        spaerNaeste();
         sig(replik(), boble);
         guide.spil().catch(visFejl);
       }
@@ -587,10 +597,12 @@
           s.gemmer.planlaeg();
         }));
       }
-      knapper.push(knap('ok', 'Næste', [ikon('ok')], () => {
+      const naeste = knap('ok', 'Næste', [ikon('ok')], () => {
+        if (spaerNr) return;
         if (trin < lek.trin.length - 1) { trin++; visTrin(); return; }
         if (s.paaPapir) visVis(s, true); else visFarv(s);
-      }));
+      });
+      knapper.push(naeste);
       const side = el('div', 'side', [billede(LAERER[laerer()].billede, 'maskot peger'), boble, el('div', 'knapper', knapper)]);
       app.appendChild(el('div', 'skaerm', [bar([hjemKnap(), prikker, lydKnap(() => sig(replik(), boble))]),
         el('div', 'lektion-gitter', [holder, side])]));

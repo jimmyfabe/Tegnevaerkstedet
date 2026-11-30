@@ -1323,6 +1323,23 @@ async function t(navn, fn) {
     assert.strictEqual(antalPaaForsiden(a), '1');
   });
 
+  await t('Et dobbelttryk på Næste springer ikke et trin over; efter pausen virker Næste igen', async () => {
+    const a = startApp({ idb: lavFalskIdb(), indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true });
+    await tilLektion(a);
+    const nu = () => find(a.elementer.app, (e) => e.className === 'prikker').children.findIndex((e) => e.className === 'nu');
+    const naeste = find(a.elementer.app, (e) => e.attrs['aria-label'] === 'Næste');
+    await vent(450);
+    assert.strictEqual(nu(), 0);
+    assert.strictEqual(naeste.getAttribute('aria-disabled'), null, 'Næste er stadig spærret efter pausen');
+    tryk(a, 'Næste');
+    tryk(a, 'Næste');
+    assert.strictEqual(nu(), 1, 'dobbelttrykket sprang et trin over');
+    assert.strictEqual(naeste.getAttribute('aria-disabled'), 'true');
+    await vent(450);
+    tryk(a, 'Næste');
+    assert.strictEqual(nu(), 2, 'Næste virkede ikke igen efter pausen');
+  });
+
   await t('Kan et billede ikke hentes (fx læreren offline), siger ⚠ hvilket', async () => {
     const a = startApp({ idb: lavFalskIdb(), indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true });
     await vent();
