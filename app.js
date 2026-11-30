@@ -509,8 +509,8 @@
       app.appendChild(el('div', 'skaerm', [
         bar([hjemKnap(), laererMini(boble), lydKnap(() => sig(REPLIK.valg, boble))]),
         el('div', 'valg-raekke', [
-          knap('valgkort papir', 'Tegn på papir', [tegning('papir')], () => visLektion(nySession(lek, null, true))),
-          knap('valgkort ipad', 'Tegn på iPad', [tegning('ipad')], () => visLektion(nySession(lek, null, false))),
+          knap('valgkort valg-papir', 'Tegn på papir', [tegning('papir')], () => visLektion(nySession(lek, null, true))),
+          knap('valgkort valg-ipad', 'Tegn på iPad', [tegning('ipad')], () => visLektion(nySession(lek, null, false))),
         ]),
       ]));
       sig(REPLIK.valg, boble);

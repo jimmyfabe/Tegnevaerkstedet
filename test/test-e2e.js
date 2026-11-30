@@ -425,6 +425,9 @@ async function laerFlow(browser, st, { moerk, paaPapir }) {
   await page.click('[aria-label="Lille dino"]');
   await vent('valg');
   await layoutTjek(page, 'valg');
+  // U3: begge valgkort har kortets runde hjørner (farvelægningens generelle .papir må ikke ramme papir-kortet)
+  const hjoerner = await page.$$eval('.valgkort', (k) => k.map((e) => getComputedStyle(e).borderTopLeftRadius));
+  tjek(hjoerner.length === 2 && hjoerner.every((r) => r === '34px'), 'valgkortenes hjørner er ikke ens: ' + hjoerner.join(', '));
   if (st.navn === 'telefon') await billede('3-valg');
   await page.click(paaPapir ? '[aria-label="Tegn på papir"]' : '[aria-label="Tegn på iPad"]');
   await vent('lektion');

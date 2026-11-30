@@ -280,8 +280,8 @@ img { -webkit-user-drag: none; }
   padding-bottom: 8px;
 }
 .valgkort { min-height: 0; padding: 20px; border-width: 5px; border-radius: 34px; box-shadow: 0 8px 0 var(--streg); }
-.valgkort.papir { background: var(--gul-lys); }
-.valgkort.ipad { background: var(--blaa-lys); }
+.valgkort.valg-papir { background: var(--gul-lys); }
+.valgkort.valg-ipad { background: var(--blaa-lys); }
 .valgkort .tegning { width: 100%; height: 100%; }
 
 /* ---------- lektion, farv og vis frem ---------- */
