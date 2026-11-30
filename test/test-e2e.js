@@ -486,7 +486,18 @@ async function laerFlow(browser, st, { moerk, paaPapir }) {
     await page.waitForFunction((n) => document.querySelectorAll('.prikker i.nu').length === 1 &&
       [...document.querySelectorAll('.prikker i')].findIndex((x) => x.classList.contains('nu')) === n, i);
     await billederKlar();
-    if (i === 0) { await billede('4-lektion-trin1'); await layoutTjek(page, 'lektion'); }
+    if (i === 0) {
+      await billede('4-lektion-trin1');
+      await layoutTjek(page, 'lektion');
+      // Startprikken og stregen kan ses på alle tavler (på telefonen var de ca. 11 px og 4 px)
+      const g = await page.evaluate(() => {
+        const k = document.querySelector('.guide').getBoundingClientRect().width / 1000;
+        const prik = document.querySelector('.guide .startprik').getBoundingClientRect();
+        const streg = parseFloat(getComputedStyle(document.querySelector('.guide .nu path')).strokeWidth) * k;
+        return { prik: Math.round(Math.min(prik.width, prik.height)), streg: Math.round(streg * 10) / 10 };
+      });
+      tjek(g.prik >= 18 && g.streg >= 5, 'guiden er for lille: startprik ' + g.prik + ' px, streg ' + g.streg + ' px');
+    }
     if (!paaPapir) {
       const tavle = await page.locator('.tavle').boundingBox();
       for (const s of t.streger) { await tegnMedMus(page, tavle, s.z ? s.p.concat([s.p[0]]) : s.p); streger++; }

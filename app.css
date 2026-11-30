@@ -342,6 +342,14 @@ svg.guide path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .guide .svag circle { fill: var(--guide); }
 .startprik { fill: var(--groen); stroke: var(--hvid); stroke-width: 5; }
 .spids { fill: var(--orange); stroke: var(--hvid); stroke-width: 5; }
+/* Guiden er tegnet i tavlens enheder (1000 brede): på en telefon blev stregen ca. 4 px og startprikken ca. 11 px. Her
+   får stregen flere enheder, og startprikken og spidsen skaleres om deres eget midtpunkt, så de er omtrent lige så
+   store som på iPad'en. Kun det synlige: barnets streg og spandens grænse er uændrede */
+@media (max-width: 600px), (max-height: 520px) {
+  .guide .nu path { stroke-width: 17; }
+  .guide .foer path, .guide.paa-papir .foer path { stroke-width: 11; }
+  .guide .startprik, .guide .spids { transform-box: fill-box; transform-origin: center; transform: scale(2); }
+}
 .palet { display: grid; grid-template-columns: repeat(2, 64px); gap: 14px; }
 .palet .farve { width: 64px; height: 64px; padding: 0; overflow: hidden; }
 .palet .farve i { border-radius: 0; }
