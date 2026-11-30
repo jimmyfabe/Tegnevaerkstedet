@@ -509,6 +509,30 @@ body[data-vaerktoej="spand"] .lag-pensel, body[data-skaerm="farv"] .lag-pensel {
   .prikker i.nu { width: 20px; height: 20px; }
 }
 
+/* Telefon på langs (lav skærm): i Lektion og Vis frem står læreren, boblen og knapperne side om side ved tavlen, og i
+   Farv ligger paletten i to rækker over knapperne. Så skæres ✓ og Færdig ikke af, og paletten dækker ikke «Sig det
+   igen» (U2). Trykfladerne er stadig mindst 52 px. Lektionerne står på én række */
+@media (max-height: 520px) and (orientation: landscape) {
+  .skaerm { padding: 8px 12px; gap: 8px; }
+  .bar .knap { width: 56px; height: 56px; }
+  .bar .ikon { width: 34px; height: 34px; }
+  .maskot.mini { width: 44px; }
+  .boble.lille { font-size: 16px; padding: 6px 12px; }
+  .lektioner-gitter { grid-template-columns: repeat(4, minmax(0, 200px)); gap: 14px; padding: 4px 4px 12px; }
+  .lektion-gitter, .farv-gitter, .vis-gitter { gap: 14px; }
+  .side { width: auto; gap: 10px; }
+  .lektion-gitter .side, .vis-gitter .side { flex-direction: row; }
+  .side .maskot { width: 80px; flex: none; }
+  .side .boble { width: 150px; font-size: 16px; padding: 8px 12px; }
+  .side .boble::after { left: -15px; top: 50%; bottom: auto; width: 18px; height: 18px; transform: translateY(-50%) rotate(135deg); }
+  .lektion-gitter .knapper, .vis-gitter .knapper { flex-direction: column; flex-wrap: nowrap; gap: 10px; }
+  .knap.ok { width: 72px; height: 72px; border-radius: 24px; }
+  .knap.ok .ikon { width: 42px; height: 42px; }
+  .knapper .knap:not(.ok) { width: 60px; height: 60px; }
+  .palet { grid-template-columns: repeat(5, 52px); gap: 8px; }
+  .palet .farve { width: 52px; height: 52px; }
+}
+
 /* ---------- fest og advarsel ---------- */
 .fest { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
 .fest i {

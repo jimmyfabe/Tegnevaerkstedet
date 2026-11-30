@@ -1,7 +1,8 @@
 // Røgtest i WebKit (Playwright) i iPad-landskab (1180×820) og telefon (390×844): vælg tema → forside → tema →
 // tegning → farvelæg (spand, pensel, fortryd, viskelæder, autosave) → ✓ → Mine tegninger → genindlæs (gemt?).
 // Plus enkelttjek for fundene fra reviewet 19-11 (c1, c3, c5) i iPad-størrelse og fra UI-reviewet 19-11 og 26-11 (ui1–ui4),
-// og «Tegn med mig» (laer-ipad, laer-telefon, laer-moerk: iPad i mørkt tema og på papir) med skærmbilleder af hvert trin.
+// og «Tegn med mig» (laer-ipad, laer-telefon, laer-moerk: iPad i mørkt tema og på papir, laer-langs: telefon på langs)
+// med skærmbilleder af hvert trin.
 // Kør gennem låsen (én browser ad gangen på pc'en):
 //   NODE_PATH=C:/Users/Jimmy/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules \
 //     bash ~/.claude/tung-koersel.sh "tegnevaerk: e2e" node test/test-e2e.js http://localhost:8090 test-resultater [tjek …]
@@ -16,6 +17,7 @@ const UD = path.resolve(process.argv[3] || 'test-resultater');
 const STØRRELSER = [
   { navn: 'ipad', width: 1180, height: 820 },
   { navn: 'telefon', width: 390, height: 844 },
+  { navn: 'langs', width: 844, height: 390 },       // telefon på langs (kun «Tegn med mig»)
 ];
 const TIMEOUT = 15000;
 
@@ -447,7 +449,7 @@ async function laerFlow(browser, st, { moerk, paaPapir }) {
   // U3: begge valgkort har kortets runde hjørner (farvelægningens generelle .papir må ikke ramme papir-kortet)
   const hjoerner = await page.$$eval('.valgkort', (k) => k.map((e) => getComputedStyle(e).borderTopLeftRadius));
   tjek(hjoerner.length === 2 && hjoerner.every((r) => r === '34px'), 'valgkortenes hjørner er ikke ens: ' + hjoerner.join(', '));
-  if (st.navn === 'telefon') await billede('3-valg');
+  if (st.navn !== 'ipad') await billede('3-valg');
   await page.click(paaPapir ? '[aria-label="Tegn på papir"]' : '[aria-label="Tegn på iPad"]');
   await vent('lektion');
   const lek = await page.evaluate(() => self.LEKTIONER.find((l) => l.id === 'lille-dino'));
@@ -527,6 +529,7 @@ const TJEK = [
   { navn: 'laer-ipad', fn: (b) => laerFlow(b, STØRRELSER[0], { moerk: false, paaPapir: false }) },
   { navn: 'laer-telefon', fn: (b) => laerFlow(b, STØRRELSER[1], { moerk: false, paaPapir: false }) },
   { navn: 'laer-moerk', fn: (b) => laerFlow(b, STØRRELSER[0], { moerk: true, paaPapir: true }) },
+  { navn: 'laer-langs', fn: (b) => laerFlow(b, STØRRELSER[2], { moerk: false, paaPapir: false }) },
   { navn: 'c1', fn: c1IndexedDbLukket },
   { navn: 'c3', fn: c3GenindlaesEfterGem },
   { navn: 'c5', fn: c5FejlOgFest },
