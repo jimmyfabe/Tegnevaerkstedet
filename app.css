@@ -257,8 +257,11 @@ img { -webkit-user-drag: none; }
 }
 
 /* ---------- Tegn med mig: lektionerne, papir eller iPad ---------- */
-.lektioner-holder { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; }
+/* Gitteret centreres med margin: auto, ikke align-items: center: er det højere end holderen (telefon på langs, flere
+   lektioner), starter det i toppen og kan rulles, i stedet for at blive skubbet op under bjælken (U1, som safe center) */
+.lektioner-holder { flex: 1; min-height: 0; overflow: auto; display: flex; }
 .lektioner-gitter {
+  margin: auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 340px));
   justify-content: center;

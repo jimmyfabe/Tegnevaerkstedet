@@ -367,18 +367,37 @@ async function ui4AdvarselFlytterIntet(browser) {
 }
 
 // ---------- «Tegn med mig» (stadie 1) ----------
-// Skærmen passer i vinduet (ingen rulning), og hver synlig knap er en stor trykflade (≥ 52 px).
+// Skærmen passer i vinduet (ingen rulning), hver synlig knap er en stor trykflade (≥ 52 px), og barnet kan nå hver
+// knap: den ligger inden for skærmen, eller i en rulleflade, der kan rulles hen til den. En knap over toppen af en
+// rulleflade kan aldrig nås (U1); en knap under skærmens kant er skåret af (U2).
 async function layoutTjek(page, hvor) {
-  const r = await page.evaluate(() => ({
-    w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight,
-    vw: innerWidth, vh: innerHeight,
-    smaa: [...document.querySelectorAll('#app .knap')].map((k) => ({ k, r: k.getBoundingClientRect() }))
-      .filter(({ r: b }) => b.width && b.height && (b.width < 52 || b.height < 52))
-      .map(({ k, r: b }) => k.getAttribute('aria-label') + ' ' + Math.round(b.width) + '×' + Math.round(b.height)),
-  }));
+  const r = await page.evaluate(() => {
+    const knapper = [...document.querySelectorAll('#app .knap')].map((k) => ({ k, r: k.getBoundingClientRect() }))
+      .filter(({ r: b }) => b.width && b.height);
+    const rulleflade = (k) => {
+      for (let e = k.parentElement; e && e.id !== 'app'; e = e.parentElement) {
+        if (/(auto|scroll)/.test(getComputedStyle(e).overflowY)) return e;
+      }
+      return null;
+    };
+    const udenfor = knapper.filter(({ k, r: b }) => {
+      const rul = rulleflade(k);
+      if (rul) return b.top < rul.getBoundingClientRect().top - rul.scrollTop - 1;
+      return b.top < -1 || b.left < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1;
+    });
+    const navn = ({ k, r: b }) => k.getAttribute('aria-label') + ' ' + Math.round(b.width) + '×' + Math.round(b.height) +
+      '@' + Math.round(b.left) + ',' + Math.round(b.top);
+    return {
+      w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight,
+      vw: innerWidth, vh: innerHeight,
+      smaa: knapper.filter(({ r: b }) => b.width < 52 || b.height < 52).map(navn),
+      udenfor: udenfor.map(navn),
+    };
+  });
   tjek(r.w <= r.vw, hvor + ': siden er bredere end skærmen (' + r.w + ' > ' + r.vw + ')');
   tjek(r.h <= r.vh + 1, hvor + ': siden ruller (' + r.h + ' > ' + r.vh + ')');
   tjek(!r.smaa.length, hvor + ': for små knapper: ' + r.smaa.join(', '));
+  tjek(!r.udenfor.length, hvor + ': knapper, barnet ikke kan nå: ' + r.udenfor.join(', '));
 }
 // Tegner en lektions-streg (enheder 0–1000 × 0–800) med musen på tavlen.
 async function tegnMedMus(page, tavle, punkter) {
