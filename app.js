@@ -85,6 +85,7 @@
   let afsked = Promise.resolve(true);   // gemmet fra den senest forladte skærm: true = gemt (eller intet at gemme)
   let festTimer = null;       // fra ✓ til galleriet; ryddes, når barnet selv skifter skærm
   let skaerm = '';
+  let skiftNr = 0;            // tæller skærmskiftene: en skærm, der fejler, må kun røre appen, mens den er fremme
   let genindlaesVedForside = false;
   // Tegninger, hvis seneste gem fejlede: id → den kopi, der ikke blev gemt. Hjem venter ikke på gemmet, så fejler det
   // efter skærmskiftet, findes tegningen ellers ingen steder (sec-F2). En tegning står her, til et nyere gem af den
@@ -327,9 +328,18 @@
     document.body.dataset.skaerm = navn;
     document.body.dataset.tema = indst.tema || 'dino';
     window.scrollTo(0, 0);
-    Promise.resolve().then(bygger).catch(visFejl);
+    const nr = ++skiftNr;
+    // Fejler skærmen, før den har vist noget (fx er canvas-hukommelsen brugt op på iPad'en), står barnet ikke på en
+    // tom skærm: læreren og en Hjem-knap, og ⚠ viser en voksen hvorfor (G3, M1). Kun hvis skærmen stadig er fremme.
+    Promise.resolve().then(bygger).catch((e) => {
+      if (nr === skiftNr && !app.children.length) app.appendChild(noedflade());
+      visFejl(e);
+    });
   }
   function hjemKnap() { return knap('hjem', 'Hjem', [ikon('hjem')], () => visForside()); }
+  function noedflade() {
+    return el('div', 'skaerm noedflade', [bar([hjemKnap()]), el('div', 'noed-laerer', [billede(LAERER[laerer()].billede, 'maskot')])]);
+  }
   // En flise med et motiv som billede (med kladdens farver, hvis der er en).
   function motivFlise(info, rec, label, fn) {
     const b = knap('flise', label, [], fn);

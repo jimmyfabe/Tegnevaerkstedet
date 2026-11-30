@@ -337,6 +337,9 @@ svg.guide path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .palet .farve { width: 64px; height: 64px; padding: 0; overflow: hidden; }
 .palet .farve i { border-radius: 0; }
 .palet .farve[aria-pressed="true"] { box-shadow: 0 0 0 5px var(--hvid), 0 0 0 9px var(--streg); }
+/* En skærm, der ikke kunne vises (noedflade i app.js): læreren og Hjem. ⚠ forklarer en voksen hvorfor */
+.noed-laerer { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.noed-laerer .maskot { width: min(60vw, 45vh, 300px); }
 
 /* ---------- gitter med fliser (temaer, tegninger, mine tegninger) ---------- */
 .topbar { display: flex; gap: 12px; padding: 12px 16px 0; }

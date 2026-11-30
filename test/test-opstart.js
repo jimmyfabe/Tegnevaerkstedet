@@ -8,7 +8,17 @@ const vm = require('vm');
 const { lavFalskIdb, domFejl } = require('./falsk-idb.js');
 
 const ROD = path.join(__dirname, '..');
-const KODE = ['version.js', 'gem.js', 'tegn.js', 'app.js'].map((f) => ({ f, kode: fs.readFileSync(path.join(ROD, f), 'utf8') }));
+const laes = (f) => ({ f, kode: fs.readFileSync(path.join(ROD, f), 'utf8') });
+const KODE = ['version.js', 'gem.js', 'tegn.js', 'app.js'].map(laes);
+// «Tegn med mig» (startApp({ laer: true })): indlæses før app.js, som i index.html.
+const LAER_KODE = ['lektioner.js', 'laer.js'].map(laes);
+
+// Et falsk 2D-canvas: billeddata er nuller (intet tegnet), alt andet gør ingenting. Nok til laer.js' spand og miniaturer.
+function falskCtx(canvas) {
+  const billede = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
+  const c = { canvas, getImageData: (x, y, w, h) => billede(w, h), createImageData: (w, h) => billede(w, h) };
+  return new Proxy(c, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+}
 
 function lavLyttere() {
   const l = {};
@@ -40,6 +50,8 @@ function lavElement(tag) {
     getAttribute(k) { return k in e.attrs ? e.attrs[k] : null; },
     removeAttribute(k) { delete e.attrs[k]; },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }),
+    getContext: () => falskCtx(e),
+    toBlob(fn) { setTimeout(() => fn({}), 0); },
     fokus: 0,
     focus() { e.fokus++; },
     addEventListener: lyttere.add,
@@ -61,9 +73,9 @@ function falskTegn(ctx, fanget) {
 }
 const TREX = { farvelaeg: [{ id: 't-rex', tema: 'dino', niveau: 1, navn: 'T-rex', fil: 'motiver/x.svg' }], trin: [] };
 
-// Starter appen. valg: { idb, sw, motiver, indst, tegning, foer(ctx) } (idb/sw udeladt = findes ikke i browseren;
-// indst = gemte indstillinger; tegning = falsk tegnemotor (falskTegn); foer kaldes efter gem.js og tegn.js, før
-// app.js). Returnerer det, testene kan se på.
+// Starter appen. valg: { idb, sw, motiver, indst, tegning, laer, foer(ctx) } (idb/sw udeladt = findes ikke i browseren;
+// indst = gemte indstillinger; tegning = falsk tegnemotor (falskTegn); laer = «Tegn med mig» med de rigtige lektioner
+// og laer.js, uden bevægelse (prefers-reduced-motion); foer kaldes lige før app.js). Returnerer det, testene kan se på.
 function startApp(valg) {
   const v = valg || {};
   const advarsel = lavElement('div');
@@ -89,7 +101,9 @@ function startApp(valg) {
     requestAnimationFrame: (f) => setTimeout(f, 0),
     ResizeObserver: class { observe() {} disconnect() {} },
     MOTIVER: v.motiver || { farvelaeg: [], trin: [] },
+    URL: { createObjectURL: () => 'blob:falsk', revokeObjectURL() {} },
   };
+  if (v.laer) ctx.matchMedia = (q) => ({ matches: /prefers-reduced-motion: reduce/.test(q) });
   const fanget = {};
   if (v.idb) ctx.indexedDB = v.idb;
   if (v.indst) {
@@ -99,7 +113,7 @@ function startApp(valg) {
   ctx.self = ctx;
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const { f, kode } of KODE) {
+  for (const { f, kode } of v.laer ? KODE.slice(0, -1).concat(LAER_KODE, KODE.slice(-1)) : KODE) {
     if (f === 'app.js' && v.tegning) falskTegn(ctx, fanget);
     if (f === 'app.js' && v.foer) v.foer(ctx);
     vm.runInContext(kode, ctx, { filename: f });
@@ -1171,6 +1185,50 @@ async function t(navn, fn) {
     assert.deepStrictEqual(gemteStreger(idb), [[1]]);
     assert.doesNotMatch(a.elementer.fejltekst.textContent, /TypeError/, 'optællingen fejlede: ' + a.elementer.fejltekst.textContent);
     assert.ok(!a.konsol.fejl.some((f) => /TypeError/.test(f)), 'TypeError i konsollen: ' + a.konsol.fejl.join(' | '));
+  });
+
+  // ---------- «Tegn med mig» (laer.js og lektioner.js) ----------
+  const LEK_STREG = { vaerktoej: 'pensel', farve: '#3b2a1d', bredde: 10, pkt: [100, 100, 0.5, 300, 300, 0.5] };
+  // En gemt lektionstegning af den lille dino, lagt på «disken», før appen starter.
+  function gemtLektion(idb, ekstra) {
+    const rec = Object.assign({ format: 1, id: 'lek-1', slags: 'trin', motiv: 'lille-dino', oprettet: 1, aendret: 1,
+      faerdig: false, felter: {}, streger: [] }, ekstra);
+    idb.data.set(rec.id, rec);
+    return rec;
+  }
+  // Spanden kan ikke laves: sådan fejler canvas på iPad'en, når hukommelsen er brugt op (getContext svarer null).
+  const kanIkkeFylde = (ctx) => {
+    ctx.Laer.lavFyld = () => { throw new TypeError("null is not an object (evaluating 'ctx.getImageData')"); };
+  };
+  // Skærmen fejlede: barnet står ikke på en tom skærm, men har læreren og en Hjem-knap, der fører hjem; ⚠ siger hvorfor.
+  async function tjekNoedflade(a, navn) {
+    assert.strictEqual(a.document.body.dataset.skaerm, navn);
+    const hjem = find(a.elementer.app, (e) => e.attrs['aria-label'] === 'Hjem');
+    assert.ok(hjem, navn + ': ingen Hjem-knap, barnet står på en tom skærm');
+    assert.strictEqual(hjem.tagName, 'BUTTON');
+    assert.ok(find(a.elementer.app, (e) => e.tagName === 'IMG' && /laerer-dino/.test(e.src)), navn + ': læreren mangler');
+    assert.strictEqual(a.elementer.advarsel.hidden, false, '⚠ vises ikke');
+    assert.match(a.elementer.fejltekst.textContent, /\(TypeError\)/);
+    tryk(a, 'Hjem');
+    await vent();
+    assert.strictEqual(a.document.body.dataset.skaerm, 'forside', 'Hjem førte ikke til forsiden');
+  }
+
+  await t('M1: kan spanden ikke laves, når barnet farver videre, får Farv læreren og en Hjem-knap', async () => {
+    const idb = lavFalskIdb();
+    gemtLektion(idb, { felter: { p200300: '#ffd43b' }, streger: [LEK_STREG] });
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true, foer: kanIkkeFylde });
+    await vent(); tryk(a, 'Tegn med mig'); await vent(100); tryk(a, 'Lille dino'); await vent(100);
+    await tjekNoedflade(a, 'farv');
+    assert.deepStrictEqual(idb.data.get('lek-1').felter, { p200300: '#ffd43b' }, 'den gemte tegning blev ændret');
+  });
+
+  await t('M1: kan spanden ikke laves, når en færdig tegning vises frem, får Vis frem læreren og en Hjem-knap', async () => {
+    const idb = lavFalskIdb();
+    gemtLektion(idb, { faerdig: true, felter: { p200300: '#ffd43b' }, streger: [LEK_STREG] });
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true, foer: kanIkkeFylde });
+    await vent(); tryk(a, 'Mine tegninger'); await vent(100); tryk(a, 'Lille dino'); await vent(100);
+    await tjekNoedflade(a, 'vis');
   });
 
   console.log((process.exitCode ? '✗' : '✓') + ' test-opstart: ' + ok + ' ok');
