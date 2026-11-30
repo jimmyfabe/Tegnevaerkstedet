@@ -119,10 +119,12 @@
     s.innerHTML = TEGNING[navn][1];
     return s;
   }
+  // Kan et billede ikke hentes (fx offline, før det ligger i cachen), ser barnet et tomt felt, og ⚠ siger hvorfor.
   function billede(src, klasse) {
     const i = el('img', klasse);
     i.alt = '';
     i.draggable = false;
+    i.onerror = () => visFejl(new Error('Billedet ' + src + ' kunne ikke hentes. Tjek nettet, og åbn appen igen.'));
     i.src = src;
     return i;
   }
@@ -364,7 +366,7 @@
   // Læreren siger replikken (iPad'ens stemme), og den står i boblen til en voksen.
   function sig(tekst, boble) {
     if (boble) boble.textContent = tekst;
-    if (self.Laer) Laer.sig(tekst);
+    if (self.Laer) Laer.sig(tekst, visFejl);
   }
   function bar(boern) { return el('div', 'bar', boern); }
   function lydKnap(fn) { return knap('lyd', 'Sig det igen', [ikon('lyd')], fn); }
@@ -701,7 +703,10 @@
         fyld = f.canvas;
       } else {
         const maal = billede(lek.billede);
-        klar = (maal.decode ? maal.decode() : Promise.resolve()).then(() => { fyld = maal; }, () => null);
+        // Kan mål-billedet ikke afkodes, spiller filmen uden farverne, og ⚠ siger det (er billedet hentet alligevel,
+        // bruges det: Safari afviser af og til decode() for et billede, der godt kan tegnes).
+        klar = (maal.decode ? maal.decode() : Promise.resolve()).then(() => { fyld = maal; },
+          (e) => { if (maal.naturalWidth) fyld = maal; else visFejl(e); });
       }
       let filmen = null;
       const spil = () => {

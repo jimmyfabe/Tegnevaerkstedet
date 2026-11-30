@@ -407,8 +407,12 @@
     findStemme();
     try { rod.speechSynthesis.addEventListener('voiceschanged', findStemme); } catch (e) { /* ældre browser: ingen stemmeskift */ }
   }
-  function sig(tekst) {
+  // Fejler talen (ingen stemme, lyden er optaget …), får vedFejl det; replikken står i boblen. Det er ikke en fejl, at vi
+  // selv afbryder den forrige replik (cancel), eller at enheden ikke vil tale før barnets første tryk (fx velkomsten).
+  const IKKE_FEJL = ['interrupted', 'canceled', 'not-allowed'];
+  function sig(tekst, vedFejl) {
     if (!rod.speechSynthesis || !rod.SpeechSynthesisUtterance || !tekst) return;
+    const meld = (e) => { if (vedFejl) vedFejl(e); };
     try {
       rod.speechSynthesis.cancel();
       const u = new rod.SpeechSynthesisUtterance(tekst);
@@ -416,8 +420,11 @@
       if (stemme) u.voice = stemme;
       u.rate = 0.92;
       u.pitch = 1.15;
+      u.onerror = (e) => {
+        if (IKKE_FEJL.indexOf(e.error) < 0) meld(new Error('Læreren kunne ikke tale (' + e.error + '). Replikken står i boblen.'));
+      };
       rod.speechSynthesis.speak(u);
-    } catch (e) { /* ingen tale: teksten står i boblen */ }
+    } catch (e) { meld(e); }
   }
   function tie() { try { if (rod.speechSynthesis) rod.speechSynthesis.cancel(); } catch (e) { /* intet at stoppe */ } }
 

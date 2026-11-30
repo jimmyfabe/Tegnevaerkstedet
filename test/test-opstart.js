@@ -1323,5 +1323,15 @@ async function t(navn, fn) {
     assert.strictEqual(antalPaaForsiden(a), '1');
   });
 
+  await t('Kan et billede ikke hentes (fx læreren offline), siger ⚠ hvilket', async () => {
+    const a = startApp({ idb: lavFalskIdb(), indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true });
+    await vent();
+    const laereren = find(a.elementer.app, (e) => e.tagName === 'IMG' && /laerer-dino/.test(e.src));
+    assert.strictEqual(typeof laereren.onerror, 'function', 'billedet har ingen onerror: fejlen bliver slugt');
+    laereren.onerror();
+    assert.strictEqual(a.elementer.advarsel.hidden, false, '⚠ vises ikke');
+    assert.match(a.elementer.fejltekst.textContent, /^Billedet .*laerer-dino.* kunne ikke hentes/);
+  });
+
   console.log((process.exitCode ? '✗' : '✓') + ' test-opstart: ' + ok + ' ok');
 })();

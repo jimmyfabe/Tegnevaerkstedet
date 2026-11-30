@@ -1,15 +1,17 @@
 // Tester de rene funktioner i laer.js («Tegn med mig»): spandens område, at fyldet kryber ind under stregerne (men
-// aldrig over dem), maling, felt-nøglerne og lektionens linjer. Canvas, SVG og tale kræver en browser (test-e2e.js).
+// aldrig over dem), maling, felt-nøglerne, lektionens linjer og talens fejlveje. Canvas, SVG og rigtig tale kræver en
+// browser (test-e2e.js).
 'use strict';
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+const KILDE = fs.readFileSync(path.join(__dirname, '..', 'laer.js'), 'utf8');
 const ctx = {};
 ctx.self = ctx;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'laer.js'), 'utf8'), ctx, { filename: 'laer.js' });
+vm.runInContext(KILDE, ctx, { filename: 'laer.js' });
 const L = ctx.Laer;
 const { W, H, N } = L;
 
@@ -128,6 +130,37 @@ t('somStreger: lektionens linjer som gyldige penselstreger (gem.js godtager dem)
     { vaerktoej: 'pensel', farve: L.BLAEK, bredde: L.STREG, pkt: [0, 0, 0.5, 10, 0, 0.5, 10, 10, 0.5, 0, 0, 0.5] });
   assert.strictEqual(s[2].bredde, 14);
   for (const x of s) assert.ok(Gem.rensStreg(JSON.parse(JSON.stringify(x))), 'gem.js afviser ' + JSON.stringify(x));
+});
+
+// laer.js med en falsk tale: speak(u) får replikken, så testen kan lade den fejle (u.onerror), som enhedens stemme gør.
+function medTale(speak) {
+  const c = { speechSynthesis: { getVoices: () => [], addEventListener() {}, cancel() {}, speak },
+    SpeechSynthesisUtterance: function (tekst) { this.text = tekst; } };
+  c.self = c;
+  vm.createContext(c);
+  vm.runInContext(KILDE, c, { filename: 'laer.js' });
+  return c.Laer;
+}
+
+t('sig: fejler talen, får vedFejl det; at vi selv afbryder, eller at enheden venter på et tryk, er ikke fejl', () => {
+  const sagt = [];
+  const fejl = [];
+  medTale((u) => sagt.push(u)).sig('Hej!', (e) => fejl.push(e.message));
+  assert.strictEqual(sagt.length, 1);
+  assert.strictEqual(sagt[0].text, 'Hej!');
+  for (const kode of ['interrupted', 'canceled', 'not-allowed']) sagt[0].onerror({ error: kode });
+  assert.deepStrictEqual(fejl, [], 'en almindelig afbrydelse blev meldt som fejl');
+  sagt[0].onerror({ error: 'synthesis-failed' });
+  assert.strictEqual(fejl.length, 1, 'en fejlet replik blev slugt');
+  assert.match(fejl[0], /^Læreren kunne ikke tale \(synthesis-failed\)/);
+});
+
+t('sig: kaster talen, får vedFejl det (og uden vedFejl kaster sig ikke videre)', () => {
+  const Lt = medTale(() => { throw new Error('ingen lyd'); });
+  const fejl = [];
+  Lt.sig('Hej!', (e) => fejl.push(e.message));
+  assert.deepStrictEqual(fejl, ['ingen lyd']);
+  assert.doesNotThrow(() => Lt.sig('Hej!'));
 });
 
 console.log((process.exitCode ? '✗' : '✓') + ' test-laer: ' + ok + ' ok');
