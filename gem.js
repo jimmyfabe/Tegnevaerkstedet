@@ -10,6 +10,9 @@
   const STORE = 'tegninger';
   const INDST_NOEGLE = 'tv_indstillinger_v1';
   const STANDARD_INDST = { format: 1, tema: null, visAlle: false, kunPenTegner: true };
+  // Tegningernes slags: 'farvelaeg' er en farvelægning (motiv = motivets id). 'trin' er en tegning fra «Tegn med mig»
+  // (motiv = lektionens id i lektioner.js); dens felter har laer.js' nøgler («p» + indeks), som er bundet til lektionens
+  // geometri (test/test-lektion-geometri.js). Navnet 'trin' har stået her fra v0.2.10 og står nu i gemte tegninger.
   const SLAGS = ['farvelaeg', 'trin'];
   const VAERKTOEJ = ['pensel', 'visk'];
   const FARVE_RE = /^#[0-9a-f]{6}$/i;
