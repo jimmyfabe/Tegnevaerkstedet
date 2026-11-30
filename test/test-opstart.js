@@ -1231,5 +1231,97 @@ async function t(navn, fn) {
     await tjekNoedflade(a, 'vis');
   });
 
+  // Forside → Tegn med mig → Lille dino → Tegn på iPad (kræver startApp({ laer: true, tegning: true, indst: { tema: 'dino' } })).
+  async function tilLektion(a) {
+    await vent(); tryk(a, 'Tegn med mig'); await vent(100); tryk(a, 'Lille dino'); await vent(); tryk(a, 'Tegn på iPad');
+    await vent();
+    assert.strictEqual(a.document.body.dataset.skaerm, 'lektion', 'nåede ikke lektionen');
+  }
+  const antalGemte = (idb) => idb.data.size;
+
+  await t('M3: fejler gemmet i en lektion, siger ⚠ det; Hjem prøver igen, og stregen gemmes, når der er plads', async () => {
+    const idb = lavFalskIdb();
+    const lager = fuldtLager(idb);
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true });
+    await tilLektion(a);
+    lager.fuld = true;
+    a.fanget.v.vedStreg(streg(1));
+    synlighed(a, 'hidden');                   // appen lægges væk: gemmer straks, og det fejler
+    await vent(100);
+    assert.match(a.elementer.fejltekst.textContent, /^Tegningen blev ikke gemt, fordi der ikke er mere plads/);
+    tryk(a, 'Hjem');                          // prøver igen ved afsked: fejler stadig
+    await vent(100);
+    assert.strictEqual(a.document.body.dataset.skaerm, 'forside');
+    assert.strictEqual(antalGemte(idb), 0);
+    assert.strictEqual(a.elementer.advarsel.hidden, false, '⚠ forsvandt, selvom tegningen ikke er gemt');
+    lager.fuld = false;
+    synlighed(a, 'visible');                  // appen kommer frem: gemUgemt gemmer tegningen
+    await vent(100);
+    const gemt = [...idb.data.values()];
+    assert.strictEqual(gemt.length, 1, 'lektionstegningen blev ikke gemt');
+    assert.strictEqual(gemt[0].slags, 'trin');
+    assert.strictEqual(gemt[0].motiv, 'lille-dino');
+    assert.deepStrictEqual(gemteStreger(idb), [[1]]);
+    assert.strictEqual(a.elementer.advarsel.hidden, true, '⚠ står stadig, selvom tegningen nu er gemt');
+    assert.strictEqual(antalPaaForsiden(a), '1');
+  });
+
+  await t('M3: fejler gemmet, når barnet trykker Færdig i Farv, bliver det på Farv uden fest; næste Færdig virker', async () => {
+    const idb = lavFalskIdb();
+    const lager = fuldtLager(idb);
+    gemtLektion(idb, { felter: { p200300: '#ffd43b' }, streger: [LEK_STREG] });
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true });
+    await vent(); tryk(a, 'Tegn med mig'); await vent(100); tryk(a, 'Lille dino'); await vent(100);
+    assert.strictEqual(a.document.body.dataset.skaerm, 'farv', 'en farvet, ufærdig lektion åbnede ikke i Farv');
+    lager.fuld = true;
+    tryk(a, 'Færdig');
+    await vent(100);
+    assert.strictEqual(a.document.body.dataset.skaerm, 'farv', 'forlod Farv, selvom tegningen ikke blev gemt');
+    assert.strictEqual(konfetti(a), 0, 'fest, selvom tegningen ikke blev gemt');
+    assert.strictEqual(idb.data.get('lek-1').faerdig, false);
+    assert.match(a.elementer.fejltekst.textContent, /^Tegningen blev ikke gemt, fordi der ikke er mere plads/);
+    lager.fuld = false;
+    tryk(a, 'Færdig');
+    await vent(100);
+    assert.strictEqual(a.document.body.dataset.skaerm, 'vis');
+    assert.strictEqual(idb.data.get('lek-1').faerdig, true);
+    assert.strictEqual(a.elementer.advarsel.hidden, true, '⚠ står stadig, selvom tegningen nu er gemt');
+  });
+
+  await t('M3: en ufærdig lektion har et mærke og fortsætter med barnets streger i samme tegning', async () => {
+    const idb = lavFalskIdb();
+    gemtLektion(idb, { streger: [streg(1)] });
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true });
+    await vent(); tryk(a, 'Tegn med mig'); await vent(100);
+    const kort = (navn) => find(a.elementer.app, (e) => e.attrs['aria-label'] === navn);
+    assert.ok(find(kort('Lille dino'), (e) => e.className === 'maerke'), 'den ufærdige lektion har intet mærke');
+    assert.ok(!find(kort('Krone'), (e) => e.className === 'maerke'), 'en lektion uden tegning har et mærke');
+    tryk(a, 'Lille dino');
+    await vent();
+    assert.strictEqual(a.document.body.dataset.skaerm, 'lektion', 'fortsættelsen gik ikke direkte til trinene');
+    assert.deepStrictEqual(Array.from(a.fanget.v.streger(), (x) => x.pkt[0]), [1], 'barnets streger er ikke med');
+    a.fanget.v.vedStreg(streg(2));
+    synlighed(a, 'hidden');
+    await vent(100);
+    assert.deepStrictEqual(gemteStreger(idb), [[1, 2]], 'fortsættelsen blev ikke gemt i samme tegning');
+  });
+
+  await t('Væggen på døren fyldes igen, når Hjem-gemmet lander, efter at forsiden har talt (som LAV 7)', async () => {
+    const a = startApp({ idb: lavFalskIdb(), indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true,
+      foer: (ctx) => {
+        const gem = ctx.Gem.gem;              // et langsomt lager: hvert gem tager 150 ms
+        ctx.Gem.gem = (r) => vent(150).then(() => gem(r));
+      } });
+    await tilLektion(a);
+    a.fanget.v.vedStreg(streg(1));
+    tryk(a, 'Hjem');
+    await vent(50);
+    const rammer = () => find(a.elementer.app, (e) => e.className === 'vaeg-mini').children.map((e) => e.className);
+    assert.deepStrictEqual(rammer(), ['ramme ledig', 'ramme ledig', 'ramme ledig'], 'forudsætningen: forsiden læste før gemmet');
+    await vent(300);
+    assert.deepStrictEqual(rammer(), ['ramme', 'ramme ledig', 'ramme ledig'], 'væggen viste ikke tegningen, da gemmet landede');
+    assert.strictEqual(antalPaaForsiden(a), '1');
+  });
+
   console.log((process.exitCode ? '✗' : '✓') + ' test-opstart: ' + ok + ' ok');
 })();

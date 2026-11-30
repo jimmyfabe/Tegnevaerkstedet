@@ -1,7 +1,8 @@
 // Røgtest i WebKit (Playwright) i iPad-landskab (1180×820) og telefon (390×844): vælg tema → forside → tema →
 // tegning → farvelæg (spand, pensel, fortryd, viskelæder, autosave) → ✓ → Mine tegninger → genindlæs (gemt?).
 // Plus enkelttjek for fundene fra reviewet 19-11 (c1, c3, c5) i iPad-størrelse og fra UI-reviewet 19-11 og 26-11 (ui1–ui4),
-// og «Tegn med mig» (laer-ipad, laer-telefon, laer-moerk: iPad i mørkt tema og på papir, laer-langs: telefon på langs)
+// og «Tegn med mig» (laer-ipad, laer-telefon, laer-moerk: iPad i mørkt tema og på papir, laer-langs: telefon på langs,
+// laer-bevaegelse: uden «reducer bevægelse»)
 // med skærmbilleder af hvert trin.
 // Kør gennem låsen (én browser ad gangen på pc'en):
 //   NODE_PATH=C:/Users/Jimmy/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules \
@@ -523,6 +524,55 @@ async function laerFlow(browser, st, { moerk, paaPapir }) {
   await context.close();
 }
 
+// M3: de andre «Tegn med mig»-tjek kører med «reducer bevægelse». Her uden: stregen tegner sig selv (dash-offset midt
+// mellem start og slut, og spidsen følger stregen), og filmen i Vis frem spiller (der kommer flere mørke streger på
+// lærredet undervejs). På papir, så der ikke skal tegnes.
+async function laerBevaegelse(browser) {
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(TIMEOUT);
+  const fejl = [];
+  page.on('pageerror', (e) => fejl.push('pageerror: ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') fejl.push('console: ' + m.text()); });
+  await page.goto(BASE + '/');
+  await page.click('body[data-skaerm="eget-tema"] .laerer-kort.dino');
+  await page.click('body[data-skaerm="forside"] [aria-label="Tegn med mig"]');
+  await page.click('body[data-skaerm="lektioner"] [aria-label="Lille dino"]');
+  await page.click('body[data-skaerm="valg"] [aria-label="Tegn på papir"]');
+  await page.waitForSelector('body[data-skaerm="lektion"] .guide .nu path');
+  tjek(!(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)), 'browseren beder stadig om ro');
+  await page.waitForFunction(() => {
+    const p = document.querySelector('.guide .nu path');
+    const off = parseFloat(p.style.strokeDashoffset);
+    const L = p.getTotalLength();
+    return off > 0.1 * L && off < 0.9 * L && Number(document.querySelector('.guide .spids').getAttribute('cx')) > 0;
+  }, null, { timeout: 5000 }).catch(() => { throw new Error('stregen tegnede sig ikke selv (intet dash-offset midt i stregen)'); });
+  const trin = await page.evaluate(() => self.LEKTIONER.find((l) => l.id === 'lille-dino').trin.length);
+  for (let i = 0; i < trin; i++) {
+    await page.waitForFunction((n) => [...document.querySelectorAll('.prikker i')].findIndex((x) => x.classList.contains('nu')) === n, i);
+    await page.click('[aria-label="Næste"]');
+  }
+  await page.waitForSelector('body[data-skaerm="vis"] .tavle canvas');
+  // Mørke punkter (stregerne) på filmens lærred: hvert 4. punkt tælles. Filmen starter, når mål-billedet er hentet.
+  const taelMoerke = () => {
+    const c = document.querySelector('body[data-skaerm="vis"] .tavle canvas');
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200 && d[i] < 110 && d[i + 1] < 110 && d[i + 2] < 110) n++;
+    return n;
+  };
+  await page.waitForFunction(taelMoerke, null, { timeout: 5000 })
+    .catch(() => { throw new Error('filmen startede ikke (intet tegnet på lærredet)'); });
+  const tidligt = await page.evaluate(taelMoerke);
+  await page.waitForTimeout(1500);
+  const midt = await page.evaluate(taelMoerke);
+  await page.waitForTimeout(4500);                                             // filmen er 4,2 s + 0,9 s
+  const slut = await page.evaluate(taelMoerke);
+  tjek(midt > tidligt && slut > midt, 'filmen spillede ikke: mørke punkter ' + [tidligt, midt, slut].join(' → '));
+  tjek(!fejl.length, 'fejl i siden:\n  ' + fejl.join('\n  '));
+  await context.close();
+}
+
 const TJEK = [
   { navn: 'roeg-ipad', fn: (b) => koer(b, STØRRELSER[0]) },
   { navn: 'roeg-telefon', fn: (b) => koer(b, STØRRELSER[1]) },
@@ -530,6 +580,7 @@ const TJEK = [
   { navn: 'laer-telefon', fn: (b) => laerFlow(b, STØRRELSER[1], { moerk: false, paaPapir: false }) },
   { navn: 'laer-moerk', fn: (b) => laerFlow(b, STØRRELSER[0], { moerk: true, paaPapir: true }) },
   { navn: 'laer-langs', fn: (b) => laerFlow(b, STØRRELSER[2], { moerk: false, paaPapir: false }) },
+  { navn: 'laer-bevaegelse', fn: laerBevaegelse },
   { navn: 'c1', fn: c1IndexedDbLukket },
   { navn: 'c3', fn: c3GenindlaesEfterGem },
   { navn: 'c5', fn: c5FejlOgFest },
