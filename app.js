@@ -91,6 +91,9 @@
   // starter (hvert gem har hele tegningen med; fejler det, kommer dets kopi her i stedet), eller kopien selv er gemt.
   const ugemt = new Map();
   let proeverUgemt = null;    // den igangværende gemUgemt-kørsel
+  let antalFelt = null;       // forsidens tal, mens forsiden er fremme
+  let antalNr = 0;            // nummeret på den seneste optælling: kun den må skrive tallet
+  let vaegFelt = null;        // væggen på døren «Mine tegninger», mens forsiden er fremme
 
   // ---------- hjælpere ----------
   function el(tag, klasse, boern) {
@@ -259,7 +262,9 @@
   // Efter et gem, der lykkes: siger ⚠, at en tegning ikke blev gemt, og er alle tegninger nu gemt, er beskeden ikke
   // længere sand og skjules (R4-1, ui-F2). Mangler en anden tegning stadig sit gem, står beskeden, og en senere
   // ligegyldig fejl må ikke skjule den (sec-F3). Gemmes der kun i hukommelsen, står cookie-beskeden (R4-2).
+  // Er forsiden fremme, tælles tegningerne igen: gemmet kan være landet, efter at forsiden talte (LAV 7).
   function efterGem() {
+    if (antalFelt) taelTegninger().catch(visFejl);
     if (!vigtigVist || ugemt.size || Gem.status.kunHukommelse) return;
     vigtigVist = false;
     advarsel.hidden = true;
@@ -315,6 +320,8 @@
     forladSkaerm();
     lukFejltekst();
     skaerm = navn;
+    antalFelt = null;
+    vaegFelt = null;
     if (self.Laer) Laer.tie();
     app.replaceChildren();
     document.body.dataset.skaerm = navn;
@@ -436,17 +443,31 @@
       v.textContent = self.VERSION || '';
       app.appendChild(v);
       if (hils) sig(REPLIK.hej, boble);
+      antalFelt = antal;
+      vaegFelt = vaegMini;
       await gemUgemt();
-      const liste = await Gem.alle();
-      antal.textContent = liste.length ? String(liste.length) : '';
-      // Væggen på døren: de nyeste tegninger fra «Tegn med mig».
-      if (!laerKlar()) return;
-      liste.filter((r) => r.slags === 'trin' && lektion(r.motiv)).slice(0, 3).forEach((gemt, i) => {
-        const r = nyeste(gemt);
-        const ramme = el('span', 'ramme', [Laer.lavMini(lektion(r.motiv), r, visFejl)]);
-        vaegMini.replaceChild(ramme, vaegMini.children[i]);
-      });
+      await taelTegninger();
     });
+  }
+  // Tæller tegningerne til forsidens tal og fylder væggen på døren. Overhaler en nyere optælling en ældre, vinder den
+  // nyere. Væggen viser de nyeste tegninger fra «Tegn med mig», og den fyldes igen, når et gem lander (LAV 7).
+  async function taelTegninger() {
+    const felt = antalFelt;
+    const vaeg = vaegFelt;
+    if (!felt) return;                      // barnet har forladt forsiden
+    const nr = ++antalNr;
+    const liste = await Gem.alle();
+    if (nr !== antalNr || felt !== antalFelt) return;
+    felt.textContent = liste.length ? String(liste.length) : '';
+    if (vaeg && laerKlar()) fyldVaeg(vaeg, liste);
+  }
+  function fyldVaeg(vaeg, liste) {
+    const trin = liste.filter((r) => r.slags === 'trin' && lektion(r.motiv)).slice(0, 3);
+    vaeg.replaceChildren(...[0, 1, 2].map((i) => {
+      if (!trin[i]) return el('span', 'ramme ledig');
+      const r = nyeste(trin[i]);
+      return el('span', 'ramme', [Laer.lavMini(lektion(r.motiv), r, visFejl)]);
+    }));
   }
 
   // ---------- Tegn med mig: vælg lektion → papir eller iPad → trinene → farv → vis frem ----------
@@ -749,7 +770,12 @@
   // ---------- farvelæg ----------
   function visFarvelaeg(info, kladde) {
     skift('farvelaeg', async () => {
-      const motiv = await Tegn.hentMotiv(info);
+      // Kan motivet ikke hentes (uden net, 404), får barnet en Hjem-knap i stedet for en tom skærm; ⚠ viser hvorfor (G3).
+      let motiv;
+      try { motiv = await Tegn.hentMotiv(info); } catch (e) {
+        app.appendChild(el('div', 'topbar', [hjemKnap()]));
+        throw e;
+      }
       let rec = kladde ? JSON.parse(JSON.stringify(kladde)) : null;
       const handlinger = [];
       let vaerktoej = 'spand';

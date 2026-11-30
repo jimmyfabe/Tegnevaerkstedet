@@ -86,6 +86,14 @@ git worktree add ..\tegn-med-mig-1 tegn-med-mig-1 ; py -m http.server 8094 --bin
 4. **Maskotterne som lærere:** ja, læreren følger temaet, og pigerne kan skifte lærer på forsiden. De skal selv give dem navne. Ellers: én fælles lærer.
 5. **To FLUX-nætter:** først efter dit ja til stadie 1, til flere lærerudtryk og lektionsmodeller. Stadie 1 bruger kun de FLUX-maskotter, der findes, og 4 lektioner, der er tegnet med kode. Ellers: kør nætterne nu, før retningen er afprøvet.
 
+## 28-11-2026 kl. 05:35 — Gennemgang + smagsprøve «Tegn med mig» (intet nyt live)
+Jimmy 27-11: «det ligner lort … skulle ikke bare være en farvelægningsbog». Gennemgangen (5 rapporter) og den nye retning ligger lokalt i `kladde/ny-retning/` (gitignoreret; `gennemgang/5-koncept.md` er planen, `smagsproeve/` er kilden til siden).
+- **Smagsprøve 1** (privat side): https://claude.ai/artifact/BcW4uhzq5oJtNpf9WdNdZX — FLUX-maskotter (dino/enhjørning) som lærere, 7-trins dino-lektion med strøg der tegner sig selv, papir- eller iPad-spor, barnet farver sin egen tegning, film af tegningen, Min væg, kalejdoskop og «Til far».
+- Tjek: skærmbilleder i Edge 1180×820 og 390 (iframe), mørkt tema, film-fade målt i browserpanelet. **Ikke afprøvet på iPad, ingen ui-/code-review** (kvoten: uge 96 %).
+- v0.2.11 står stadig live. Gren `v0212` har 2 commits + en ucommittet `test/test-opstart.js` (urørt) og venter på dommen.
+
+**Afventer Jimmy (28-11):** 5 valg står i «Til far» på siden: (1) retningen, (2) lad v0.2.11 stå live, (3) plakaterne som privat pakke, (4) maskotterne som lærere (pigerne navngiver dem), (5) to FLUX-nætter. Intet går live før hans ja.
+
 ## 27-11-2026 kl. 19:46 — v0.2.11: nyt app-ikon (pushet af Claude, `4bf4200`)
 Regnbuen og penslen på fuld himmelblå baggrund, som Tumbi og Lystårnet: motivet er større og centreret (lukker LAV «motivet i ikonet sidder lavt»), inderste bånd er lilla for kontrast mod himlen, og stjerneglimtene er fri af regnbuen.
 Tjek: alle 11 enhedstests grønne, røgtest som Pages (`roeg-ipad`, `roeg-telefon`, `c3`) grøn, og PNG 512/180 set med øjnene. Ingen ui-reviewer: ikonet ses kun på hjemmeskærmen, ikke i appen. Ikonet vises først på iPad'en, når det gamle hjemmeskærmsikon er fjernet og tilføjet igen.
