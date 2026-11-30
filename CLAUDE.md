@@ -37,10 +37,11 @@ version) · `vaerktoej/kontaktark.html` (alle motiver på ét ark; `?tema=dino`,
 node test/alle.js                         # alle enhedstests + motivtjek (kører også før hvert commit)
 node vaerktoej/lav-motivliste.js          # tjek motiverne og skriv motiver.js
 node test/test-sw.js --opdater            # efter at VERSION er hævet
+node test/test-lektion-geometri.js --opdater   # fingeraftryk for NYE lektioner (en udgivet lektions streger må ikke ændres)
 py -m http.server 8090 --bind 127.0.0.1   # lokalt → http://localhost:8090/ (aldrig file://)
 NODE_PATH=C:/Users/Jimmy/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules \
   bash ~/.claude/tung-koersel.sh "tegnevaerk: e2e" node test/test-e2e.js http://localhost:8090 test-resultater
-  # … test-resultater roeg-ipad c3   → kun de nævnte tjek: roeg-ipad, roeg-telefon, c1, c3, c5, ui1, ui2, ui3, ui4 (uden navne: alle)
+  # … test-resultater roeg-ipad c3   → kun de nævnte tjek: roeg-ipad, roeg-telefon, laer-ipad, laer-telefon, laer-moerk, laer-langs, laer-bevaegelse, c1, c3, c5, ui1–ui4 (uden navne: alle)
 # Røgtest som Pages (understi): git archive <gren> | tar -x -C <kladde>/pages/Tegnevaerkstedet; py -m http.server 8092 --bind 127.0.0.1 --directory <kladde>/pages; … test-e2e.js http://localhost:8092/Tegnevaerkstedet <kladde>/e2e roeg-ipad roeg-telefon c3
 bash ~/.claude/tung-koersel.sh "tegnevaerk: ikoner" node vaerktoej/lav-ikoner.js   # ikoner/ikon.svg → PNG 180/192/512 (NODE_PATH som e2e)
 ```
