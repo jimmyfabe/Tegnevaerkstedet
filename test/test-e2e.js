@@ -46,6 +46,18 @@ const feltFarve = (page, id) => page.evaluate((i) =>
   document.querySelector('.lag-fyld [data-felt="' + CSS.escape(i) + '"]').getAttribute('fill'), id);
 const gemte = (page) => page.evaluate(() => Gem.alle());
 
+// Versionsmærket ligger fast nederst til højre på forsiden: det må ikke dække en dør (heller ikke dørens skygge, 8 px).
+async function versionsmaerkeFrit(page, hvor) {
+  const daekket = await page.evaluate(() => {
+    const v = document.querySelector('.version').getBoundingClientRect();
+    return [...document.querySelectorAll('.doer')].filter((d) => {
+      const r = d.getBoundingClientRect();
+      return r.left < v.right && r.right > v.left && r.top < v.bottom && r.bottom + 8 > v.top;
+    }).map((d) => d.getAttribute('aria-label'));
+  });
+  tjek(!daekket.length, hvor + ': versionsmærket dækker døren ' + daekket.join(', '));
+}
+
 async function koer(browser, st) {
   const context = await browser.newContext({ viewport: { width: st.width, height: st.height }, hasTouch: true });
   const page = await context.newPage();
@@ -67,6 +79,7 @@ async function koer(browser, st) {
   // 2) forside
   await page.waitForSelector('body[data-skaerm="forside"] .stort.start');
   tjek((await page.textContent('.version')).trim() === (await page.evaluate(() => self.VERSION)), 'versionsnummer vises ikke');
+  await versionsmaerkeFrit(page, st.navn);
   await billede('2-forside');
   await page.click('.stort.start');
   // 3) temaer → 4) tegninger
@@ -437,6 +450,7 @@ async function laerFlow(browser, st, { moerk, paaPapir }) {
   await billederKlar();
   await billede('1-forside');
   await layoutTjek(page, 'forside');
+  await versionsmaerkeFrit(page, navn);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);       // appen er gemt til brug uden net
   await page.click('[aria-label="Tegn med mig"]');
   await vent('lektioner');
