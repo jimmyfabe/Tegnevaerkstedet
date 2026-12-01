@@ -1,10 +1,11 @@
 // De gemte farver i en lektionstegning har nøgler («p» + indekset på områdets første punkt), som laer.js (lavFyld)
-// regner ud fra lektionens streger og barnets egne streger. Ændres en udgivet lektions geometri, eller den kode, der
-// tegner grænsen, lander barnets farver i forkerte felter (eller forsvinder), og tegningerne er børnenes eneste kopi.
-// Testen er derfor rød, når:
+// regner ud fra lektionens streger og barnets egne streger. Ændres en udgivet lektions geometri, den kode, der
+// tegner grænsen, eller den kode, der laver og læser nøglerne, lander barnets farver i forkerte felter (eller
+// forsvinder), og tegningerne er børnenes eneste kopi. Testen er derfor rød, når:
 //   - en lektions streger eller prikker er ændret, eller lektionen er fjernet (fingeraftryk pr. lektion), eller
-//   - «motoren» er ændret: W, H, GRAENSE, omraade, linjer, tegnLinje og lavGraense i laer.js, og BREDDE, HOEJDE,
-//     trykFaktor, lavStregTegner og tegnAlle i tegn.js (barnets streger er en del af grænsen).
+//   - «motoren» er ændret: W, H, N, GRAENSE, NOEGLE_RE, omraade, fraNoegle, linjer, tegnLinje, lavGraense og lavFyld
+//     (med farv, som laver nøglen) i laer.js, og BREDDE, HOEJDE, trykFaktor, lavStregTegner og tegnAlle i tegn.js
+//     (barnets streger er en del af grænsen).
 // Replikker, navne, farver og målpunkter må ændres frit.
 //   node test/test-lektion-geometri.js            → tjek
 //   node test/test-lektion-geometri.js --opdater  → skriv fingeraftryk for NYE lektioner (ændrer aldrig et eksisterende)
@@ -44,8 +45,8 @@ function motor() {
   const laer = laes('laer.js');
   const tegn = laes('tegn.js');
   return sha([
-    ['W', 'H', 'GRAENSE'].map((n) => konstant(laer, 'laer.js', n)),
-    ['omraade', 'linjer', 'tegnLinje', 'lavGraense'].map((n) => funktion(laer, 'laer.js', n)),
+    ['W', 'H', 'N', 'GRAENSE', 'NOEGLE_RE'].map((n) => konstant(laer, 'laer.js', n)),
+    ['omraade', 'fraNoegle', 'linjer', 'tegnLinje', 'lavGraense', 'lavFyld'].map((n) => funktion(laer, 'laer.js', n)),
     ['BREDDE', 'HOEJDE'].map((n) => konstant(tegn, 'tegn.js', n)),
     ['trykFaktor', 'lavStregTegner', 'tegnAlle'].map((n) => funktion(tegn, 'tegn.js', n)),
   ]);
@@ -76,7 +77,8 @@ if (process.argv.includes('--opdater')) {
 
 const fejl = [];
 if (gemt.motor !== nu.motor) {
-  fejl.push('koden, der tegner spandens grænse (laer.js/tegn.js), er ændret: de gemte farver kan lande i forkerte felter.');
+  fejl.push('koden, der tegner spandens grænse eller laver felternes nøgler (laer.js/tegn.js), er ændret: de gemte ' +
+    'farver kan lande i forkerte felter.');
 }
 for (const [id, aftryk] of Object.entries(gemt.lektioner)) {
   if (!(id in nu.lektioner)) fejl.push('lektionen «' + id + '» findes ikke længere: barnets tegninger af den bliver usynlige.');
