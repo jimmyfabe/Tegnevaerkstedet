@@ -715,10 +715,11 @@
         fyld = f.canvas;
       } else {
         const maal = billede(lek.billede);
-        // Kan mål-billedet ikke afkodes, spiller filmen uden farverne, og ⚠ siger det (er billedet hentet alligevel,
-        // bruges det: Safari afviser af og til decode() for et billede, der godt kan tegnes).
+        // Kan mål-billedet ikke hentes, siger billede() det allerede med en tydelig tekst, og filmen spiller uden
+        // farverne. Er det hentet alligevel, bruges det: Safari afviser af og til decode() for et billede, der godt
+        // kan tegnes. decode()'s egen fejl er uklar og må ikke skjule den tydelige (L-3).
         klar = (maal.decode ? maal.decode() : Promise.resolve()).then(() => { fyld = maal; },
-          (e) => { if (maal.naturalWidth) fyld = maal; else visFejl(e); });
+          () => { if (maal.naturalWidth) fyld = maal; });
       }
       let filmen = null;
       const spil = () => {
@@ -797,12 +798,8 @@
   // ---------- farvelæg ----------
   function visFarvelaeg(info, kladde) {
     skift('farvelaeg', async () => {
-      // Kan motivet ikke hentes (uden net, 404), får barnet en Hjem-knap i stedet for en tom skærm; ⚠ viser hvorfor (G3).
-      let motiv;
-      try { motiv = await Tegn.hentMotiv(info); } catch (e) {
-        app.appendChild(el('div', 'topbar', [hjemKnap()]));
-        throw e;
-      }
+      // Kan motivet ikke hentes (uden net, 404, intet svar), lægger skift() nødfladen med Hjem på; ⚠ viser hvorfor (G3).
+      const motiv = await Tegn.hentMotiv(info);
       let rec = kladde ? JSON.parse(JSON.stringify(kladde)) : null;
       const handlinger = [];
       let vaerktoej = 'spand';

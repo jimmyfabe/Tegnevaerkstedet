@@ -1402,5 +1402,32 @@ async function t(navn, fn) {
     assert.strictEqual(antalPaaForsiden(a), '1', 'den ældre optælling overskrev forsidens tal');
   });
 
+  // L-3: kan mål-billedet ikke hentes, siger ⚠ det med en tydelig tekst. decode() afviser bagefter med sin egen,
+  // uklare fejl, og den må ikke skrive hen over den tydelige.
+  await t('L-3: kan mål-billedet ikke hentes, overskriver decode()-fejlen ikke den tydelige tekst', async () => {
+    const idb = lavFalskIdb();
+    gemtLektion(idb, { faerdig: true });
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true, foer: (ctx) => {
+      const lav = ctx.document.createElement;
+      ctx.document.createElement = (tag) => {
+        const e = lav(tag);
+        if (tag !== 'img') return e;
+        let src = '';
+        e.naturalWidth = 0;
+        e.decode = () => new Promise((ok, nej) => setTimeout(() => nej(new Error('The source image cannot be decoded.')), 30));
+        Object.defineProperty(e, 'src', { get: () => src, set: (v) => {
+          src = v;
+          if (/^lektioner\//.test(v)) setTimeout(() => e.onerror && e.onerror({}), 0);
+        } });
+        return e;
+      };
+    } });
+    await vent(); tryk(a, 'Mine tegninger'); await vent(100); tryk(a, 'Lille dino'); await vent(100);
+    assert.strictEqual(a.document.body.dataset.skaerm, 'vis', 'nåede ikke Vis frem');
+    assert.strictEqual(a.elementer.advarsel.hidden, false, '⚠ vises ikke');
+    assert.match(a.elementer.fejltekst.textContent, /lille-dino\.png kunne ikke hentes/);
+    assert.doesNotMatch(a.elementer.fejltekst.textContent, /decoded/, 'decode()-fejlen skrev hen over den tydelige tekst');
+  });
+
   console.log((process.exitCode ? '✗' : '✓') + ' test-opstart: ' + ok + ' ok');
 })();
