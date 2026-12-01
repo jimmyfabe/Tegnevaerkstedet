@@ -360,11 +360,15 @@ svg.guide path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- gitter med fliser (temaer, tegninger, mine tegninger) ---------- */
 .topbar { display: flex; gap: 12px; padding: 12px 16px 0; }
+/* Temaer og Tegninger: fliserne er mindst 260 px og fylder rækken ud (auto-fit), så fire fliser ikke står små til
+   venstre på en iPad. På en bred skærm står gitteret i midten med højst fire fliser à 300 px pr. række */
 .gitter {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 18px;
   padding: 16px;
+  max-width: calc(4 * 300px + 3 * 18px + 2 * 16px);
+  margin-inline: auto;
 }
 .flise { width: 100%; aspect-ratio: 5 / 4; padding: 8px; overflow: hidden; }
 .flise .mini { width: 100%; height: 100%; }
@@ -406,7 +410,8 @@ svg.guide path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   border: 5px solid var(--streg);
   border-radius: 26px;
 }
-.vaeg .gitter { gap: 26px; padding: 24px; }
+/* Mine tegninger beholder sine mindre fliser (de kan blive mange) */
+.vaeg .gitter { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); max-width: none; gap: 26px; padding: 24px; }
 .vaeg .flise {
   border: 10px solid var(--trae);
   border-radius: 4px;
@@ -482,7 +487,7 @@ body[data-vaerktoej="spand"] .lag-pensel, body[data-skaerm="farv"] .lag-pensel {
   .farver { display: flex; }
   .farve { width: 52px; height: 52px; }
   .gitter { grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
-  .vaeg .gitter { gap: 16px; padding: 16px; }
+  .vaeg .gitter { grid-template-columns: repeat(2, 1fr); gap: 16px; padding: 16px; }
   .store-kort .flise { width: min(80vw, 38vh); }
 }
 
@@ -535,6 +540,8 @@ body[data-vaerktoej="spand"] .lag-pensel, body[data-skaerm="farv"] .lag-pensel {
   .maskot.mini { width: 44px; }
   .boble.lille { font-size: 16px; padding: 6px 12px; }
   .lektioner-gitter { grid-template-columns: repeat(4, minmax(0, 200px)); gap: 14px; padding: 4px 4px 12px; }
+  /* Temaer og Tegninger: fire fliser på række, så den fjerde ikke står halvt under kanten (som lektionerne) */
+  .gitter { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 12px 16px; }
   .lektion-gitter, .farv-gitter, .vis-gitter { gap: 14px; }
   .side { width: auto; gap: 10px; }
   .lektion-gitter .side, .vis-gitter .side { flex-direction: row; }
