@@ -421,7 +421,9 @@
       u.rate = 0.92;
       u.pitch = 1.15;
       u.onerror = (e) => {
-        if (IKKE_FEJL.indexOf(e.error) < 0) meld(new Error('Læreren kunne ikke tale (' + e.error + '). Replikken står i boblen.'));
+        // Uden fejlkode (nogle browsere) er der intet at sige til den voksne: «(undefined)» hjælper ingen (L-6).
+        if (!e || !e.error || IKKE_FEJL.includes(e.error)) return;
+        meld(new Error('Læreren kunne ikke tale (' + e.error + '). Replikken står i boblen.'));
       };
       rod.speechSynthesis.speak(u);
     } catch (e) { meld(e); }

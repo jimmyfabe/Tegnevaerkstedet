@@ -155,6 +155,15 @@ t('sig: fejler talen, får vedFejl det; at vi selv afbryder, eller at enheden ve
   assert.match(fejl[0], /^Læreren kunne ikke tale \(synthesis-failed\)/);
 });
 
+t('L-6: en talefejl uden fejlkode (nogle browsere) meldes ikke som «(undefined)»', () => {
+  const sagt = [];
+  const fejl = [];
+  medTale((u) => sagt.push(u)).sig('Hej!', (e) => fejl.push(e.message));
+  sagt[0].onerror({});
+  sagt[0].onerror({ error: '' });
+  assert.deepStrictEqual(fejl, [], 'en fejl uden kode blev meldt: ' + fejl.join(' | '));
+});
+
 t('sig: kaster talen, får vedFejl det (og uden vedFejl kaster sig ikke videre)', () => {
   const Lt = medTale(() => { throw new Error('ingen lyd'); });
   const fejl = [];
