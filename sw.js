@@ -1,7 +1,7 @@
 // Service worker: gør appen brugbar uden net. Alle filer i FILER + alle motiver gemmes ved installation.
 // Hæv VERSION (samme som version.js) ved hver udgivelse, ellers får iPad'erne aldrig den nye udgave.
 'use strict';
-const VERSION = 'v0.3.0';
+const VERSION = 'v0.3.0-udv.14';
 const CACHE = 'tegnevaerk-' + VERSION;
 importScripts('motiver.js'); // self.MOTIVER: listen over motivfiler
 

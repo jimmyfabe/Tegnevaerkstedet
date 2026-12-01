@@ -45,6 +45,17 @@
   }
 
   const motivCache = new Map();
+  // Et net, der hænger (fx et svagt wifi), må ikke lade barnet vente for evigt på et motiv: efter HENT_MS gives op.
+  const HENT_MS = 10000;
+  function hentFil(fil) {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      return fetch(fil, { signal: AbortSignal.timeout(HENT_MS) });
+    }
+    // Ældre Safari uden AbortSignal.timeout: et kapløb mod uret (hentningen selv afbrydes ikke, men svaret ignoreres).
+    let ur = null;
+    const forSent = new Promise((ok, nej) => { ur = setTimeout(() => nej(new Error('ingen svar efter ' + HENT_MS + ' ms')), HENT_MS); });
+    return Promise.race([fetch(fil), forSent]).finally(() => clearTimeout(ur));
+  }
 
   // info = et element fra MOTIVER.farvelaeg/trin ({ id, fil, niveau, … }). Returnerer
   // { id, niveau, felter: [{ id, node }], streger: [node], sort: [node], trin: [{ noder: [node], sort }] }.
@@ -52,14 +63,14 @@
     if (!info || typeof info.fil !== 'string') return Promise.reject(new Error('hentMotiv: motivet mangler en fil'));
     if (motivCache.has(info.fil)) return motivCache.get(info.fil);
     const loefte = (async () => {
-      // Uden net (efter at iOS har ryddet cachen) eller ved en 404 får den voksne én dansk tekst med et råd, der
-      // hjælper; filnavnet og årsagen står kun i konsollen (ui-F6).
+      // Uden net (efter at iOS har ryddet cachen), ved en 404 eller uden svar efter HENT_MS får den voksne én dansk
+      // tekst med et råd, der hjælper; filnavnet og årsagen står kun i konsollen (ui-F6).
       const ikkeHentet = (aarsag) => {
         console.error('Motivet ' + info.fil + ' kunne ikke hentes:', aarsag);
         return new Error('Et billede kunne ikke hentes. Tjek nettet, og åbn appen igen.');
       };
       let svar;
-      try { svar = await fetch(info.fil); } catch (e) { throw ikkeHentet(e); }
+      try { svar = await hentFil(info.fil); } catch (e) { throw ikkeHentet(e); }
       if (!svar.ok) throw ikkeHentet('HTTP ' + svar.status);
       const tekst = await svar.text();
       const doc = new DOMParser().parseFromString(tekst, 'image/svg+xml');

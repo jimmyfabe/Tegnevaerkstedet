@@ -331,5 +331,57 @@ async function tAsync(navn, fn) {
       console.error = gemtFejl;
     }
   });
+
+  // L-2: et net, der hænger, må ikke lade barnet vente for evigt. Efter 10 s gives op med samme danske tekst.
+  // Løftet afventes ikke direkte: hænger det (gammel kode), skal testen blive rød, ikke stoppe i stilhed.
+  const ventNet = () => new Promise((r) => setImmediate(r));
+  async function hentMedUr(fil, fetchFn, AbortSignalErstatning) {
+    const gemt = { fetch: global.fetch, fejl: console.error, abort: global.AbortSignal };
+    const udfald = { fejl: null, svar: null };
+    try {
+      console.error = () => {};
+      global.fetch = fetchFn;
+      global.AbortSignal = AbortSignalErstatning;
+      Tegn.hentMotiv({ id: 'x', fil }).then((s) => { udfald.svar = s; }, (e) => { udfald.fejl = e; });
+      await ventNet();
+      return { udfald, gaa: async (ms) => {
+        const f = console.error;
+        console.error = () => {};
+        try { gaa(ms); await ventNet(); await ventNet(); } finally { console.error = f; }
+      } };
+    } finally {
+      global.fetch = gemt.fetch;
+      console.error = gemt.fejl;
+      global.AbortSignal = gemt.abort;
+    }
+  }
+  await tAsync('L-2: uden AbortSignal.timeout (ældre Safari) giver et hængende net op efter 10 s med den danske tekst', async () => {
+    const r = await hentMedUr('motiver/farvelaeg/test/haenger.svg', () => new Promise(() => {}), undefined);
+    await r.gaa(9999);
+    assert.strictEqual(r.udfald.fejl, null, 'gav op før 10 s');
+    await r.gaa(1);
+    assert.ok(r.udfald.fejl, 'gav ikke op efter 10 s');
+    assert.strictEqual(r.udfald.fejl.message, 'Et billede kunne ikke hentes. Tjek nettet, og åbn appen igen.');
+  });
+  await tAsync('L-2: et svar i tide efterlader intet ur, der senere melder en fejl', async () => {
+    const foer = timere.length;
+    const svar = { ok: false, status: 404 };
+    const r = await hentMedUr('motiver/farvelaeg/test/i-tide.svg', () => Promise.resolve(svar), undefined);
+    assert.ok(r.udfald.fejl, 'ingen fejl for HTTP 404');
+    assert.strictEqual(timere.length, foer, 'uret blev ikke ryddet');
+  });
+  await tAsync('L-2: med AbortSignal.timeout får hentningen et signal på 10 s, og en afbrydelse giver den danske tekst', async () => {
+    const signal = { navn: 'signal' };
+    let ms = null;
+    let valg = null;
+    const r = await hentMedUr('motiver/farvelaeg/test/afbrudt.svg', (fil, v) => {
+      valg = v;
+      return Promise.reject(new Error('The operation timed out.'));
+    }, { timeout: (x) => { ms = x; return signal; } });
+    assert.strictEqual(ms, 10000, 'timeout');
+    assert.ok(valg && valg.signal === signal, 'fetch fik ikke signalet');
+    assert.ok(r.udfald.fejl, 'ingen fejl');
+    assert.strictEqual(r.udfald.fejl.message, 'Et billede kunne ikke hentes. Tjek nettet, og åbn appen igen.');
+  });
   console.log((process.exitCode ? '✗' : '✓') + ' test-tegn: ' + ok + ' ok');
 })();
