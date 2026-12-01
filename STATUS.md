@@ -1,5 +1,26 @@
 # STATUS — Tegneværkstedet (arbejdsnavn)
 
+## 01-12-2026 kl. 11:05 — Natreviewets fund er rettet (Jimmy: «du retter og fletter bare det hele»)
+- 9 commits `bcbdd8d`…`f91a2d2`:
+  - HØJ: farvelæg ved lav skærm på langs (værktøjer i 2 kolonner, farver i 3).
+  - M-1: aftrykket dækker NOEGLE_RE, fraNoegle og lavFyld.
+  - 2 × MELLEM-UI: fliserne bruger `auto-fit` på 260–300 px og 4 kolonner på lav skærm.
+  - L-1–L-6: blandt andet fetch-timeout og den fælles `spaerKnap`.
+  - Tomt galleri og knapskygge i mørkt tema (`--knap-skygge`).
+- Hver rettelse har en test, der var rød mod den gamle kode.
+- Test: unit 14/14 (kørt igen af hovedsessionen), e2e 16/16 med de nye `farvelaeg-lav` og `laer-dobbelttryk`. Versionen er v0.3.0, og formatet er uændret.
+- Sprunget over: tavlens placering på mobil, ✓'s tre størrelser, T-rex-motivet og den skæve bjælke.
+- Usikkert:
+  - `safe center` kræver Safari 17.6+ (fallback er `center`);
+  - de sikre kanter er ikke prøvet på en rigtig iPhone;
+  - en 10,2" iPad viser 3+1 fliser.
+- **Næste:**
+  1. code-reviewer på `29ea932..f91a2d2`, derefter ui-reviewer (844×390, mørkt tema, iPad) — én ad gangen, fordi ugekvoten er på 83 %;
+  2. ret fundene;
+  3. spol master frem uden merge-commit (`git fetch . tegn-med-mig-1:master`; master er forfader, og hovedmappen står på v0212 med en anden sessions ucommittede fil, som ikke må røres);
+  4. `git push origin master` efter projektets regel.
+  5. Tilføj `farvelaeg-lav` og `laer-dobbelttryk` til tjeklisten i CLAUDE.md.
+
 ## 01-12-2026 kl. 02:23 — Review af v0.3.0 (`9580656`): code-reviewer + ui-reviewer (natkørsel, kun fund, intet rettet)
 **Dom:** ikke klar til udgivelse. Der er 1 høj fejl (UI) og 1 mellem fejl (kode), som skal rettes først. Formatet for de gemte data er uændret. `node test/alle.js` er 14/14 grønne, og `test-sw` siger v0.3.0 med 44 filer. Ordlisten for privatliv gav 0 træf.
 - **HØJ (UI, bekræftet på billedet):** farvelæg ved 844×390 (telefon på langs). Værktøjssøjlen skal bruge 576 px, men har kun 370 px, så Tynd, Mellem, Tyk og Færdig ✓ ligger under kanten. Farvesøjlen (`align-content: center` + `overflow: auto`) skærer den øverste og nederste række af. Det sker i `app.css:427-448`. Ret med en `@media (max-height: 520px) and (orientation: landscape)` for `.farvelaeg` (værktøjer i 2 kolonner eller i 52 px, plus `align-content: safe center`).
