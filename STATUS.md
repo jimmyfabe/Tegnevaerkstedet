@@ -1,5 +1,23 @@
 # STATUS — Tegneværkstedet (arbejdsnavn)
 
+## 01-12-2026 kl. 11:39 — v0.3.0 gennemgået og klar til udgivelse
+- **Code-review** af `29ea932..f91a2d2`: 0 HØJ, 0 MELLEM og 3 LAV. Alle 3 er rettet i `ed5b8d2`:
+  - L-a: uret dækker også kroppen;
+  - L-b: fire temaer på én række fra 1000 px (en 10,2"/9,7"-iPad gav 3+1);
+  - L-c: fejlboblen trækker safe-area fra.
+- **UI-review** (WebKit, lyst og mørkt tema, 640×360 → 1180×820): 0 HØJ og 1 MELLEM. MELLEM-fundet var, at gaven var usynlig i mørkt tema (1,27:1). Det er rettet i `f6cdfaf` med `--gave`. De 6 LAV venter (se nedenfor).
+- Nye e2e-tests, der var røde mod den gamle kode: `tema-raekker` og `gave-moerk`. Unit-tests 14/14. Den fulde e2e er grøn: 18/18 (kl. 11:38, `scratchpad/e2e-fuld-0112`).
+- De to små UI-rettelser er lavet i hovedsessionen, fordi ugekvoten var over 80 %. Det står i commit-beskederne.
+- **LAV til næste version:**
+  - fokus og valgt farve ligner hinanden i lyst tema;
+  - ✓ står 8 px fra Viskelæder på telefon på langs;
+  - der er tom himmel under Temaer på iPad;
+  - Enhjørninger på højkant kræver rulning;
+  - alle farver hedder «Farve» (aria-label);
+  - e2e-billeder tages, før billederne er hentet.
+- **Ikke afprøvet:** de sikre kanter på en rigtig iPhone og en rigtig iPad.
+- Udgives ved at spole master frem (`fetch . tegn-med-mig-1:master`) og køre `git push origin master` (se Næste i afsnittet herunder).
+
 ## 01-12-2026 kl. 11:05 — Natreviewets fund er rettet (Jimmy: «du retter og fletter bare det hele»)
 - 9 commits `bcbdd8d`…`f91a2d2`:
   - HØJ: farvelæg ved lav skærm på langs (værktøjer i 2 kolonner, farver i 3).
