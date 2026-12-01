@@ -41,7 +41,7 @@ node test/test-lektion-geometri.js --opdater   # fingeraftryk for NYE lektioner 
 py -m http.server 8090 --bind 127.0.0.1   # lokalt → http://localhost:8090/ (aldrig file://)
 NODE_PATH=C:/Users/Jimmy/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules \
   bash ~/.claude/tung-koersel.sh "tegnevaerk: e2e" node test/test-e2e.js http://localhost:8090 test-resultater
-  # … test-resultater roeg-ipad c3   → kun de nævnte tjek: roeg-ipad, roeg-telefon, laer-ipad, laer-telefon, laer-moerk, laer-langs, laer-bevaegelse, c1, c3, c5, ui1–ui4 (uden navne: alle)
+  # … test-resultater roeg-ipad c3   → kun de nævnte tjek: roeg-ipad, roeg-telefon, laer-ipad, laer-telefon, laer-moerk, laer-langs, laer-bevaegelse, laer-dobbelttryk, c1, c3, c5, ui1–ui4, farvelaeg-lav, tema-raekker (uden navne: alle)
 # Røgtest som Pages (understi): git archive <gren> | tar -x -C <kladde>/pages/Tegnevaerkstedet; py -m http.server 8092 --bind 127.0.0.1 --directory <kladde>/pages; … test-e2e.js http://localhost:8092/Tegnevaerkstedet <kladde>/e2e roeg-ipad roeg-telefon c3
 bash ~/.claude/tung-koersel.sh "tegnevaerk: ikoner" node vaerktoej/lav-ikoner.js   # ikoner/ikon.svg → PNG 180/192/512 (NODE_PATH som e2e)
 ```
