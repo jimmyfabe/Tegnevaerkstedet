@@ -1,5 +1,34 @@
 # STATUS — Tegneværkstedet (arbejdsnavn)
 
+## 01-12-2026 kl. 02:23 — Review af v0.3.0 (`9580656`): code-reviewer + ui-reviewer (natkørsel, kun fund, intet rettet)
+**Dom:** ikke klar til udgivelse. Der er 1 høj fejl (UI) og 1 mellem fejl (kode), som skal rettes først. Formatet for de gemte data er uændret. `node test/alle.js` er 14/14 grønne, og `test-sw` siger v0.3.0 med 44 filer. Ordlisten for privatliv gav 0 træf.
+- **HØJ (UI, bekræftet på billedet):** farvelæg ved 844×390 (telefon på langs). Værktøjssøjlen skal bruge 576 px, men har kun 370 px, så Tynd, Mellem, Tyk og Færdig ✓ ligger under kanten. Farvesøjlen (`align-content: center` + `overflow: auto`) skærer den øverste og nederste række af. Det sker i `app.css:427-448`. Ret med en `@media (max-height: 520px) and (orientation: landscape)` for `.farvelaeg` (værktøjer i 2 kolonner eller i 52 px, plus `align-content: safe center`).
+- **MELLEM (kode, målt med en mutant):** fingeraftrykket i `test/test-lektion-geometri.js:45-52` dækker ikke `lavFyld`/`farv` (`'p' + o.min`, `laer.js:177`), `fraNoegle` og `NOEGLE_RE`. Mutanten `o.min + 1` gav grønne tests. Læg dem ind og skriv aftrykket én gang, FØR v0.3.0 går live. Bagefter er det dyrt.
+- **MELLEM (UI):** Temaer og Tegninger på iPad står som 4 små fliser til venstre (`auto-fill minmax(210px)` i `app.css:363-368`; brug `auto-fit` med 260–300 px og centrér). Ved 844×390 står den 4. flise halvt under kanten (brug 4 kolonner på lav skærm).
+- **LAV (kode):**
+  - L-1: G3 er overflødig ved siden af M1-nødfladen.
+  - L-2: `fetch` uden timeout i `tegn.js:62`.
+  - L-3: en billedfejl meldes to gange, og den uklare besked vinder (`app.js:720`).
+  - L-4: et dobbelttryk på Næste i sidste trin kan ramme Farvs ✓.
+  - L-5: værnene `skiftNr`/`antalNr` er utestede.
+  - L-6: `e.error` er undefined i `laer.js:423`.
+- **LAV (UI):**
+  - mobilens tavle svæver med ca. 150 px luft;
+  - bjælken er skæv, når ⚠ er skjult;
+  - knapperne ser flade ud i mørkt tema;
+  - et tomt galleri ruller 43 px ved 844×390;
+  - ✓ har tre størrelser;
+  - T-rex-motivet hænger dårligt sammen.
+- **Set og i orden:**
+  - ingen knap under 52 px og ingen vandret rulning;
+  - ⚠ kom aldrig ved start;
+  - fokusringen er tydelig;
+  - mærket v0.3.0 står på forsiden og dækker intet;
+  - 0 konsolfejl (kørt med bypassCSP).
+- **Ikke set:** «Tegn på papir», animationerne (kørt med reduceret bevægelse), 360 px, iPad på højkant og en rigtig enhed.
+- Billederne ligger i kladdemappen `ui-v030/`. Kodereviewets mutanter ligger i `cr-tmm-q7k2/`.
+- **Næste (når Jimmy er der):** ret HØJ og M-1 (og helst de to MELLEM-UI-fund), lav et kort review af rettelsen, flet derefter ind i master og push. Intet går live før hans ja.
+
 ## 30-11-2026 kl. 01:23 — Review af stadie 1: ui-reviewer + code-reviewer (kun fund, intet rettet)
 **Dom:** klar til, at Jimmy ser den på en iPad på langs. Må **ikke** flettes eller udgives, før M1, M4, U1–U3 og helst M3 er klaret. Ingen høje fund. 7 mellem og 21 lave. `node test/alle.js` er 13/13 grønne.
 
