@@ -1273,6 +1273,7 @@ async function t(navn, fn) {
     const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true });
     await vent(); tryk(a, 'Tegn med mig'); await vent(100); tryk(a, 'Lille dino'); await vent(100);
     assert.strictEqual(a.document.body.dataset.skaerm, 'farv', 'en farvet, ufærdig lektion åbnede ikke i Farv');
+    await vent(450);                          // Farvs ✓ tager først imod efter dobbelttryk-pausen (L-4)
     lager.fuld = true;
     tryk(a, 'Færdig');
     await vent(100);
@@ -1338,6 +1339,31 @@ async function t(navn, fn) {
     await vent(450);
     tryk(a, 'Næste');
     assert.strictEqual(nu(), 2, 'Næste virkede ikke igen efter pausen');
+  });
+
+  // L-4: Farvs ✓ står, hvor Næste stod. Det andet tryk i et dobbelttryk på Næste i sidste trin må ikke gøre tegningen
+  // færdig og springe Farv over.
+  await t('L-4: et dobbelttryk på Næste i sidste trin trykker ikke Farvs ✓; efter pausen virker ✓', async () => {
+    const idb = lavFalskIdb();
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true });
+    await tilLektion(a);
+    a.fanget.v.vedStreg(streg(1));
+    const sidste = find(a.elementer.app, (e) => e.className === 'prikker').children.length - 1;
+    for (let i = 0; i < sidste; i++) { await vent(450); tryk(a, 'Næste'); }
+    await vent(450);
+    tryk(a, 'Næste');
+    await vent(50);                           // Farv er kommet frem, og det andet tryk lander
+    assert.strictEqual(a.document.body.dataset.skaerm, 'farv', 'nåede ikke Farv');
+    const faerdig = find(a.elementer.app, (e) => e.attrs['aria-label'] === 'Færdig');
+    assert.strictEqual(faerdig.getAttribute('aria-disabled'), 'true', 'Farvs ✓ er ikke spærret, da Farv kom frem');
+    tryk(a, 'Færdig');
+    await vent(100);
+    assert.strictEqual(a.document.body.dataset.skaerm, 'farv', 'dobbelttrykket gjorde tegningen færdig og sprang Farv over');
+    await vent(400);
+    assert.strictEqual(faerdig.getAttribute('aria-disabled'), null, 'Farvs ✓ er stadig spærret efter pausen');
+    tryk(a, 'Færdig');
+    await vent(100);
+    assert.strictEqual(a.document.body.dataset.skaerm, 'vis', 'Farvs ✓ virkede ikke efter pausen');
   });
 
   await t('Kan et billede ikke hentes (fx læreren offline), siger ⚠ hvilket', async () => {

@@ -132,8 +132,18 @@
     const b = el('button', 'knap ' + (klasse || ''), indhold);
     b.type = 'button';
     b.setAttribute('aria-label', label);
-    b.addEventListener('click', (e) => { e.preventDefault(); fn(e); });
+    // En knap, som spaerKnap har spærret, gør intet ved et tryk.
+    b.addEventListener('click', (e) => { e.preventDefault(); if (b.getAttribute('aria-disabled') !== 'true') fn(e); });
     return b;
+  }
+  // Et dobbelttryk må ikke nå en knap, der lige er kommet frem: Næste i et nyt trin, eller Farvs ✓, der står, hvor
+  // Næste stod (L-4). Knappen tager først imod efter ms. Imens er den aria-disabled (en skærmlæser siger det, og e2e
+  // venter på den), men den ser ens ud, så den ikke blinker. Et nyt kald starter pausen forfra.
+  const spaerUr = new WeakMap();
+  function spaerKnap(b, ms) {
+    clearTimeout(spaerUr.get(b));
+    b.setAttribute('aria-disabled', 'true');
+    spaerUr.set(b, setTimeout(() => { spaerUr.delete(b); b.removeAttribute('aria-disabled'); }, ms));
   }
   // Fejlen som tekst til en voksen: hvad gik galt, og hvad gør man. vedGem: fejlen kom fra et gem af tegningen.
   function forklar(fejl, vedGem) {
@@ -541,9 +551,9 @@
     return () => document.removeEventListener('visibilitychange', vedSkjul);
   }
 
-  // Et dobbelttryk på ✓ springer ikke et trin over: når et trin vises, tager ✓ først imod igen efter NAESTE_PAUSE ms.
-  // Imens er den aria-disabled (en skærmlæser siger det, og e2e venter på den), men den ser ens ud, så den ikke blinker.
-  const NAESTE_PAUSE = 400;
+  // Et dobbelttryk på ✓ springer ikke et trin over og trykker ikke Farvs ✓: når et trin eller Farv vises, tager ✓ først
+  // imod efter DOBBELTTRYK_PAUSE ms (spaerKnap).
+  const DOBBELTTRYK_PAUSE = 400;
   function visLektion(s) {
     skift('lektion', () => {
       const lek = s.lek;
@@ -572,16 +582,10 @@
       prikker.setAttribute('aria-hidden', 'true');
       const boble = el('div', 'boble');
       const replik = () => lek.trin[trin].replik;
-      let spaerNr = 0;
-      function spaerNaeste() {
-        const nr = ++spaerNr;
-        naeste.setAttribute('aria-disabled', 'true');
-        setTimeout(() => { if (nr === spaerNr) { spaerNr = 0; naeste.removeAttribute('aria-disabled'); } }, NAESTE_PAUSE);
-      }
       function visTrin() {
         prikker.replaceChildren(...lek.trin.map((_, i) => el('i', i < trin ? 'gjort' : i === trin ? 'nu' : '')));
         guide.vis(trin);
-        spaerNaeste();
+        spaerKnap(naeste, DOBBELTTRYK_PAUSE);
         sig(replik(), boble);
         guide.spil().catch(visFejl);
       }
@@ -598,7 +602,6 @@
         }));
       }
       const naeste = knap('ok', 'Næste', [ikon('ok')], () => {
-        if (spaerNr) return;
         if (trin < lek.trin.length - 1) { trin++; visTrin(); return; }
         if (s.paaPapir) visVis(s, true); else visFarv(s);
       });
@@ -679,6 +682,7 @@
         if (!(await s.gemmer.gemNu())) { s.rec.faerdig = false; return; }   // ikke gemt: bliv, ⚠ viser hvorfor
         if (skaerm === 'farv') visVis(s, true);
       });
+      spaerKnap(faerdig, DOBBELTTRYK_PAUSE);
       const holder = el('div', 'holder', [tavle]);
       app.appendChild(el('div', 'skaerm', [bar([hjemKnap(), laererMini(boble), lydKnap(() => sig(lek.farv, boble))]),
         el('div', 'farv-gitter', [holder, el('div', 'side', [el('div', 'palet', farveKnapper), el('div', 'knapper', [fortryd, faerdig])])])]));

@@ -2,7 +2,7 @@
 // tegning → farvelæg (spand, pensel, fortryd, viskelæder, autosave) → ✓ → Mine tegninger → genindlæs (gemt?).
 // Plus enkelttjek for fundene fra reviewet 19-11 (c1, c3, c5) i iPad-størrelse og fra UI-reviewet 19-11 og 26-11 (ui1–ui4),
 // og «Tegn med mig» (laer-ipad, laer-telefon, laer-moerk: iPad i mørkt tema og på papir, laer-langs: telefon på langs,
-// laer-bevaegelse: uden «reducer bevægelse»)
+// laer-bevaegelse: uden «reducer bevægelse», laer-dobbelttryk: et dobbelttryk på Næste i sidste trin)
 // med skærmbilleder af hvert trin.
 // Kør gennem låsen (én browser ad gangen på pc'en):
 //   NODE_PATH=C:/Users/Jimmy/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules \
@@ -610,6 +610,39 @@ async function laerBevaegelse(browser) {
   await context.close();
 }
 
+// L-4: et dobbelttryk på Næste i sidste trin må ikke også trykke på Farvs ✓ (Færdig), som kan ligge samme sted: så
+// sprang barnet farvningen over. To hurtige klik samme sted, som en finger, der trykker to gange.
+async function laerDobbelttryk(browser) {
+  const fund = [];
+  for (const st of STØRRELSER) {
+    const context = await browser.newContext({ viewport: { width: st.width, height: st.height }, hasTouch: true, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    page.setDefaultTimeout(TIMEOUT);
+    const nu = (n) => page.waitForFunction((i) =>
+      [...document.querySelectorAll('.prikker i')].findIndex((x) => x.classList.contains('nu')) === i, n);
+    await page.goto(BASE + '/');
+    await page.click('body[data-skaerm="eget-tema"] .laerer-kort.dino');
+    await page.click('body[data-skaerm="forside"] [aria-label="Tegn med mig"]');
+    await page.click('body[data-skaerm="lektioner"] [aria-label="Lille dino"]');
+    await page.click('body[data-skaerm="valg"] [aria-label="Tegn på iPad"]');
+    const trin = await page.evaluate(() => self.LEKTIONER.find((l) => l.id === 'lille-dino').trin.length);
+    for (let i = 0; i < trin - 1; i++) { await nu(i); await page.click('[aria-label="Næste"]'); }
+    await nu(trin - 1);
+    await page.waitForFunction(() => !document.querySelector('[aria-label="Næste"]').hasAttribute('aria-disabled'));
+    const b = await page.locator('[aria-label="Næste"]').boundingBox();
+    const x = b.x + b.width / 2;
+    const y = b.y + b.height / 2;
+    await page.mouse.click(x, y);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(800);
+    const efter = await skaerm(page);
+    if (efter !== 'farv') fund.push(st.navn + ': dobbelttrykket endte på «' + efter + '», ikke på Farv');
+    else if (!(await page.isEnabled('[aria-label="Færdig"]'))) fund.push(st.navn + ': Farvs ✓ er stadig spærret efter pausen');
+    await context.close();
+  }
+  tjek(!fund.length, fund.length + ' fejl:\n    ' + fund.join('\n    '));
+}
+
 const TJEK = [
   { navn: 'roeg-ipad', fn: (b) => koer(b, STØRRELSER[0]) },
   { navn: 'roeg-telefon', fn: (b) => koer(b, STØRRELSER[1]) },
@@ -618,6 +651,7 @@ const TJEK = [
   { navn: 'laer-moerk', fn: (b) => laerFlow(b, STØRRELSER[0], { moerk: true, paaPapir: true }) },
   { navn: 'laer-langs', fn: (b) => laerFlow(b, STØRRELSER[2], { moerk: false, paaPapir: false }) },
   { navn: 'laer-bevaegelse', fn: laerBevaegelse },
+  { navn: 'laer-dobbelttryk', fn: laerDobbelttryk },
   { navn: 'c1', fn: c1IndexedDbLukket },
   { navn: 'c3', fn: c3GenindlaesEfterGem },
   { navn: 'c5', fn: c5FejlOgFest },
