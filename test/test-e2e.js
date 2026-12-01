@@ -2,8 +2,8 @@
 // tegning → farvelæg (spand, pensel, fortryd, viskelæder, autosave) → ✓ → Mine tegninger → genindlæs (gemt?).
 // Plus enkelttjek for fundene fra reviewet 19-11 (c1, c3, c5) i iPad-størrelse og fra UI-reviewet 19-11 og 26-11 (ui1–ui4),
 // og «Tegn med mig» (laer-ipad, laer-telefon, laer-moerk: iPad i mørkt tema og på papir, laer-langs: telefon på langs,
-// laer-bevaegelse: uden «reducer bevægelse», laer-dobbelttryk: et dobbelttryk på Næste i sidste trin)
-// med skærmbilleder af hvert trin.
+// laer-bevaegelse: uden «reducer bevægelse», laer-dobbelttryk: et dobbelttryk på Næste i sidste trin) og farvelæg på
+// en telefon på langs (farvelaeg-lav), med skærmbilleder af hvert trin.
 // Kør gennem låsen (én browser ad gangen på pc'en):
 //   NODE_PATH=C:/Users/Jimmy/AppData/Roaming/npm/node_modules/@playwright/cli/node_modules \
 //     bash ~/.claude/tung-koersel.sh "tegnevaerk: e2e" node test/test-e2e.js http://localhost:8090 test-resultater [tjek …]
@@ -382,6 +382,56 @@ async function ui4AdvarselFlytterIntet(browser) {
   tjek(!fund.length, fund.length + ' fejl:\n    ' + fund.join('\n    '));
 }
 
+// HØJ (review 01-12): farvelæg på en telefon på langs. Alle værktøjer (også Hjem og ✓) og alle farver kan ses uden
+// rulning: ingen søjle ruller, hver knap er mindst 52 px og ligger på skærmen, og søjlens kant skærer hverken
+// fokusringen (5 + 4 px) eller ringen om den valgte farve af. ⚠ ligger ikke over en knap, og den åbne boble dækker
+// ingen knap.
+async function farvelaegLav(browser) {
+  const fund = [];
+  for (const [w, h] of [[844, 390], [667, 375], [640, 360]]) {
+    const { context, page } = await nyKontekst(browser, null, { width: w, height: h });
+    const st = w + '×' + h + ': ';
+    await tilFarvelaeg(page);
+    const r = await page.evaluate(() => {
+      const RING = 9;
+      const ud = [];
+      let antal = 0;
+      for (const sel of ['.vaerktoejer', '.farver']) {
+        const s = document.querySelector(sel);
+        if (s.scrollHeight > s.clientHeight + 1 || s.scrollWidth > s.clientWidth + 1) {
+          ud.push(sel + ' ruller (' + s.scrollWidth + '×' + s.scrollHeight + ' i ' + s.clientWidth + '×' + s.clientHeight + ')');
+        }
+        const k = s.getBoundingClientRect();
+        for (const b of s.querySelectorAll('.knap')) {
+          antal++;
+          const r = b.getBoundingClientRect();
+          const navn = b.getAttribute('aria-label') + ' ' + Math.round(r.width) + '×' + Math.round(r.height) + '@' +
+            Math.round(r.left) + ',' + Math.round(r.top);
+          if (r.width < 52 || r.height < 52) ud.push(navn + ' er under 52 px');
+          if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) ud.push(navn + ' er uden for skærmen');
+          else if (r.left - RING < k.left || r.right + RING > k.right || r.top - RING < k.top || r.bottom + RING > k.bottom) {
+            ud.push(navn + ': søjlens kant skærer ringen af');
+          }
+        }
+      }
+      if (document.documentElement.scrollHeight > innerHeight + 1) ud.push('siden ruller');
+      return { ud, antal };
+    });
+    if (r.antal !== 21) fund.push(st + 'forventede 9 værktøjer og 12 farver, fandt ' + r.antal + ' knapper');
+    for (const f of r.ud) fund.push(st + f);
+    await page.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { error: new Error('test af ⚠'), message: 'test af ⚠' })));
+    await page.waitForSelector('#advarsel:not([hidden])', { timeout: 3000 });
+    let d = await daekker(page);
+    if (d.underAdv.length) fund.push(st + '⚠ ligger over ' + d.underAdv.join(', '));
+    await page.click('#advarsel');
+    d = await daekker(page);
+    if (!d.boble) fund.push(st + 'boblen åbnede ikke');
+    else if (d.underBoble.length) fund.push(st + 'boblen dækker ' + d.underBoble.join(', '));
+    await context.close();
+  }
+  tjek(!fund.length, fund.length + ' fejl:\n    ' + fund.join('\n    '));
+}
+
 // ---------- «Tegn med mig» (stadie 1) ----------
 // Skærmen passer i vinduet (ingen rulning), hver synlig knap er en stor trykflade (≥ 52 px), og barnet kan nå hver
 // knap: den ligger inden for skærmen, eller i en rulleflade, der kan rulles hen til den. En knap over toppen af en
@@ -659,6 +709,7 @@ const TJEK = [
   { navn: 'ui2', fn: ui2BobleLukker },
   { navn: 'ui3', fn: ui3BobleLandskab },
   { navn: 'ui4', fn: ui4AdvarselFlytterIntet },
+  { navn: 'farvelaeg-lav', fn: farvelaegLav },
 ];
 
 (async () => {

@@ -424,9 +424,12 @@ svg.guide path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .vaeg .tom { opacity: 0.5; }
 
 /* ---------- farvelæg ---------- */
+/* Højden er skærmens minus de sikre kanter (som .skaerm): ellers ligger den nederste række under kanten på en
+   telefon med hjemmebjælke. Søjlerne har 10 px afstand om knapperne, så rullefladens kant ikke skærer fokusringen
+   (5 + 4 px) eller ringen om den valgte farve (6 px) af */
 .farvelaeg {
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: 10px;
@@ -438,14 +441,14 @@ svg.guide path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
   gap: 8px;
   align-items: center;
   overflow: auto;
-  padding: 6px;
+  padding: 10px;
 }
 .vaerktoejer .knap { width: 64px; height: 64px; }
 .tykkelser { display: flex; flex-direction: column; gap: 6px; }
 .vaerktoejer .tyk { width: 64px; height: 56px; }
 .tyk i { display: block; border-radius: 50%; background: var(--streg); }
 .faerdig { background: var(--groen-lys) !important; margin-top: auto; }
-.farver { display: grid; grid-template-columns: repeat(2, 60px); grid-auto-rows: 60px; align-content: center; }
+.farver { display: grid; grid-template-columns: repeat(2, 60px); grid-auto-rows: 60px; align-content: center; align-content: safe center; }
 .farve { min-width: 0; min-height: 0; width: 60px; height: 60px; border-radius: 50%; padding: 4px; box-shadow: 0 4px 0 var(--streg); }
 .farve i { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .farve i.regnbue { background: conic-gradient(#e03131, #fcc419, #2f9e44, #1971c2, #9c36b5, #e03131); }
@@ -472,7 +475,7 @@ body[data-vaerktoej="spand"] .lag-pensel, body[data-skaerm="farv"] .lag-pensel {
 /* telefon på højkant: værktøjer øverst, farver nederst */
 @media (max-width: 760px) and (orientation: portrait) {
   .farvelaeg { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; }
-  .vaerktoejer, .farver { flex-direction: row; flex-wrap: wrap; justify-content: center; overflow: visible; }
+  .vaerktoejer, .farver { flex-direction: row; flex-wrap: wrap; justify-content: center; overflow: visible; padding: 6px; }
   .tykkelser { flex-direction: row; }
   .vaerktoejer .knap, .vaerktoejer .tyk { width: 52px; height: 52px; min-width: 52px; min-height: 52px; }
   .faerdig { margin-top: 0; }
@@ -544,6 +547,29 @@ body[data-vaerktoej="spand"] .lag-pensel, body[data-skaerm="farv"] .lag-pensel {
   .knapper .knap:not(.ok) { width: 60px; height: 60px; }
   .palet { grid-template-columns: repeat(5, 52px); gap: 8px; }
   .palet .farve { width: 52px; height: 52px; }
+  /* Farvelæg: alle værktøjer og farver kan ses uden rulning (HØJ, review 01-12). Værktøjerne står i to kolonner
+     (Hjem til Viskelæder til venstre, tykkelserne og ✓ til højre), farverne i tre. Farverne starter under ⚠'s plads
+     (8 + 52 px), så ⚠ aldrig ligger over en farve */
+  .farvelaeg { padding: 6px; gap: 6px; }
+  .vaerktoejer {
+    display: grid;
+    grid-template-columns: repeat(2, 56px);
+    grid-template-rows: repeat(5, 56px);
+    grid-auto-flow: column;
+    gap: 8px;
+    align-content: center;
+    align-content: safe center;
+  }
+  .vaerktoejer .knap, .vaerktoejer .tyk { width: 56px; height: 56px; }
+  .tykkelser { grid-column: 2; grid-row: 1 / span 3; gap: 8px; }
+  .faerdig { grid-column: 2; grid-row: 5; margin-top: 0; }
+  .farver { grid-template-columns: repeat(3, 52px); grid-auto-rows: 52px; gap: 6px; padding-top: 58px; }
+  .farve { width: 52px; height: 52px; }
+}
+/* Endnu lavere (fx Safari med værktøjslinjer): værktøjerne i 52 px, så de fem rækker stadig kan være der */
+@media (max-height: 359px) and (orientation: landscape) {
+  .vaerktoejer { grid-template-columns: repeat(2, 52px); grid-template-rows: repeat(5, 52px); }
+  .vaerktoejer .knap, .vaerktoejer .tyk { width: 52px; height: 52px; min-width: 52px; min-height: 52px; }
 }
 
 /* ---------- fest og advarsel ---------- */
@@ -581,16 +607,24 @@ body[data-vaerktoej="spand"] .lag-pensel, body[data-skaerm="farv"] .lag-pensel {
 .advarsel:focus-visible { outline: 5px solid var(--fokus); outline-offset: 2px; }
 .advarsel[hidden] { display: none; }
 /* Forklaringen til en voksen, til venstre for ⚠. På farvelæg-skærmen også til venstre for farvesøjlen, så den ligger
-   over papiret og aldrig over farverne: skærmkant 10 + søjlen (6 + 60 + 8 + 60 + 6) + mellemrum 10. */
-body { --boble-hoejre: 68px; }
-body[data-skaerm="farvelaeg"] { --boble-hoejre: calc(10px + 6px + 2 * 60px + 8px + 6px + 10px); }
+   over papiret og aldrig over farverne: skærmkant 10 + søjlen (10 + 60 + 8 + 60 + 10) + mellemrum 10.
+   --boble-venstre er den plads, boblen holder fri til venstre. */
+body { --boble-hoejre: 68px; --boble-venstre: 16px; }
+body[data-skaerm="farvelaeg"] { --boble-hoejre: calc(10px + 10px + 2 * 60px + 8px + 10px + 10px); }
+/* Telefon på langs: farvesøjlen har tre kolonner, og boblen holder sig også fri af værktøjssøjlen til venstre */
+@media (max-height: 520px) and (orientation: landscape) {
+  body[data-skaerm="farvelaeg"] {
+    --boble-hoejre: calc(6px + 10px + 3 * 52px + 2 * 6px + 10px + 6px);
+    --boble-venstre: calc(6px + 10px + 2 * 56px + 8px + 10px + 6px);
+  }
+}
 .fejltekst {
   position: fixed;
   top: calc(8px + env(safe-area-inset-top));
   right: calc(var(--boble-hoejre) + env(safe-area-inset-right));
   z-index: 20;
   width: max-content;
-  max-width: min(380px, calc(100vw - var(--boble-hoejre) - 16px));
+  max-width: min(380px, calc(100vw - var(--boble-hoejre) - var(--boble-venstre)));
   max-height: 50vh;
   overflow-y: auto;
   margin: 0;
