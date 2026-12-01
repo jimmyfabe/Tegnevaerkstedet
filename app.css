@@ -43,6 +43,8 @@
     /* Blæk forsvinder mod den mørke himmel (1,1–1,3:1), så knapperne så flade ud: en lys skiferblå underkant (3,7:1
        mod himlens bund, 2,7:1 mod toppen) */
     --knap-skygge: #5b789e;
+    /* Gaven står direkte på himlen: blæk ses ikke (1,3:1), så kant og ikon får himlens lyse tekstfarve (UI-review 01-12) */
+    --gave: var(--tekst-paa-himmel);
   }
 }
 body[data-tema="enhjorning"] { --tema: #d6336c; --tema-lys: var(--lilla-lys); }
@@ -386,8 +388,8 @@ svg.guide path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .mini .lag-streg .omrids *, .mini .lag-streg .linjer * { stroke-width: 12; }
 .niveau { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 5px; z-index: 1; }
 .niveau i { width: 14px; height: 14px; border-radius: 50%; background: var(--tema); border: 2px solid var(--streg); }
-.gave { display: flex; align-items: center; justify-content: center; border: 4px dashed var(--streg); box-shadow: none;
-  background: transparent; color: var(--streg); border-radius: var(--rund); position: relative; }
+.gave { display: flex; align-items: center; justify-content: center; border: 4px dashed var(--gave, var(--streg)); box-shadow: none;
+  background: transparent; color: var(--gave, var(--streg)); border-radius: var(--rund); position: relative; }
 .gave .ikon { width: 40%; height: 40%; }
 .maerke {
   position: absolute;

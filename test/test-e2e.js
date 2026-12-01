@@ -718,6 +718,39 @@ async function temaRaekker(browser) {
   tjek(!fund.length, fund.length + ' fejl:\n    ' + fund.join('\n    '));
 }
 
+// UI-review 01-12 (MELLEM 1): i mørkt tema skal gavens stiplede kant og ikon kunne ses mod himlen (mindst 3:1 mod
+// himlens lyseste farve, --himmel-top). Blæk gav ca. 1,1–1,3:1, så barnet så kun tre prikker i tomrummet.
+async function gaveMoerk(browser) {
+  const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, colorScheme: 'dark' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(TIMEOUT);
+  await page.goto(BASE + '/');
+  await page.waitForSelector('body[data-skaerm]');
+  const r = await page.evaluate(() => {
+    const lys = (rgb) => {
+      const [r, g, b] = rgb.match(/\d+(\.\d+)?/g).slice(0, 3).map((x) => {
+        const c = Number(x) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const kontrast = (a, b) => { const [x, y] = [lys(a), lys(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    const d = document.createElement('div');
+    d.className = 'gave';
+    document.body.append(d);
+    const s = getComputedStyle(d);
+    const himmel = getComputedStyle(document.documentElement).getPropertyValue('--himmel-top').trim();
+    const p = document.createElement('div');
+    p.style.color = himmel;
+    document.body.append(p);
+    const bag = getComputedStyle(p).color;
+    return { kant: kontrast(s.borderTopColor, bag), ikon: kontrast(s.color, bag) };
+  });
+  await context.close();
+  tjek(r.kant >= 3, 'gavens kant har kun ' + r.kant.toFixed(2) + ':1 mod himlen i mørkt tema');
+  tjek(r.ikon >= 3, 'gavens ikon har kun ' + r.ikon.toFixed(2) + ':1 mod himlen i mørkt tema');
+}
+
 const TJEK = [
   { navn: 'roeg-ipad', fn: (b) => koer(b, STØRRELSER[0]) },
   { navn: 'roeg-telefon', fn: (b) => koer(b, STØRRELSER[1]) },
@@ -736,6 +769,7 @@ const TJEK = [
   { navn: 'ui4', fn: ui4AdvarselFlytterIntet },
   { navn: 'farvelaeg-lav', fn: farvelaegLav },
   { navn: 'tema-raekker', fn: temaRaekker },
+  { navn: 'gave-moerk', fn: gaveMoerk },
 ];
 
 (async () => {
