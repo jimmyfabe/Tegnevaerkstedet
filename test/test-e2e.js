@@ -693,6 +693,31 @@ async function laerDobbelttryk(browser) {
   tjek(!fund.length, fund.length + ' fejl:\n    ' + fund.join('\n    '));
 }
 
+// L-b (review 01-12): de fire temaer står på én række på iPad på langs, også en 10,2"/9,7"-iPad (1080/1024 bred), og
+// 2×2 på højkant. Ingen flise er under 200 px bred, og fire på én række er højst 300 px brede hver.
+async function temaRaekker(browser) {
+  const fund = [];
+  for (const [w, h, raekker] of [[1180, 820, 1], [1080, 810, 1], [1024, 768, 1], [820, 1180, 2], [768, 1024, 2]]) {
+    const { context, page } = await nyKontekst(browser, null, { width: w, height: h });
+    await page.goto(BASE + '/');
+    await page.click('body[data-skaerm="eget-tema"] .store-kort .flise >> nth=0');
+    await page.click('body[data-skaerm="forside"] .stort.start');
+    await page.waitForSelector('body[data-skaerm="temaer"] .gitter .flise');
+    const r = await page.evaluate(() => [...document.querySelectorAll('.gitter .flise')].map((f) => {
+      const b = f.getBoundingClientRect();
+      return { top: Math.round(b.top), bredde: Math.round(b.width) };
+    }));
+    const st = w + '×' + h + ': ';
+    const antalRaekker = new Set(r.map((x) => x.top)).size;
+    if (r.length !== 4) fund.push(st + r.length + ' temaer, ventede 4');
+    if (antalRaekker !== raekker) fund.push(st + antalRaekker + ' rækker, ventede ' + raekker);
+    for (const x of r) if (x.bredde < 200 || (raekker === 1 && x.bredde > 300)) fund.push(st + 'en flise er ' + x.bredde + ' px bred');
+    await page.screenshot({ path: path.join(UD, 'temaer-' + w + 'x' + h + '.png') });
+    await context.close();
+  }
+  tjek(!fund.length, fund.length + ' fejl:\n    ' + fund.join('\n    '));
+}
+
 const TJEK = [
   { navn: 'roeg-ipad', fn: (b) => koer(b, STØRRELSER[0]) },
   { navn: 'roeg-telefon', fn: (b) => koer(b, STØRRELSER[1]) },
@@ -710,6 +735,7 @@ const TJEK = [
   { navn: 'ui3', fn: ui3BobleLandskab },
   { navn: 'ui4', fn: ui4AdvarselFlytterIntet },
   { navn: 'farvelaeg-lav', fn: farvelaegLav },
+  { navn: 'tema-raekker', fn: temaRaekker },
 ];
 
 (async () => {

@@ -46,15 +46,17 @@
 
   const motivCache = new Map();
   // Et net, der hænger (fx et svagt wifi), må ikke lade barnet vente for evigt på et motiv: efter HENT_MS gives op.
+  // Uret dækker både svaret og kroppen (L-a): headers kan komme, mens kroppen går i stå.
   const HENT_MS = 10000;
-  function hentFil(fil) {
+  function hentTekst(fil) {
+    const hent = (valg) => fetch(fil, valg).then((s) => (s.ok ? s.text() : Promise.reject(new Error('HTTP ' + s.status))));
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-      return fetch(fil, { signal: AbortSignal.timeout(HENT_MS) });
+      return hent({ signal: AbortSignal.timeout(HENT_MS) });
     }
     // Ældre Safari uden AbortSignal.timeout: et kapløb mod uret (hentningen selv afbrydes ikke, men svaret ignoreres).
     let ur = null;
     const forSent = new Promise((ok, nej) => { ur = setTimeout(() => nej(new Error('ingen svar efter ' + HENT_MS + ' ms')), HENT_MS); });
-    return Promise.race([fetch(fil), forSent]).finally(() => clearTimeout(ur));
+    return Promise.race([hent(), forSent]).finally(() => clearTimeout(ur));
   }
 
   // info = et element fra MOTIVER.farvelaeg/trin ({ id, fil, niveau, … }). Returnerer
@@ -69,10 +71,8 @@
         console.error('Motivet ' + info.fil + ' kunne ikke hentes:', aarsag);
         return new Error('Et billede kunne ikke hentes. Tjek nettet, og åbn appen igen.');
       };
-      let svar;
-      try { svar = await hentFil(info.fil); } catch (e) { throw ikkeHentet(e); }
-      if (!svar.ok) throw ikkeHentet('HTTP ' + svar.status);
-      const tekst = await svar.text();
+      let tekst;
+      try { tekst = await hentTekst(info.fil); } catch (e) { throw ikkeHentet(e); }
       const doc = new DOMParser().parseFromString(tekst, 'image/svg+xml');
       const svg = doc.documentElement;
       if (!svg || svg.localName !== 'svg' || doc.getElementsByTagName('parsererror').length) {

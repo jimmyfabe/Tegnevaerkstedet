@@ -383,5 +383,24 @@ async function tAsync(navn, fn) {
     assert.ok(r.udfald.fejl, 'ingen fejl');
     assert.strictEqual(r.udfald.fejl.message, 'Et billede kunne ikke hentes. Tjek nettet, og åbn appen igen.');
   });
+  // L-a (review 01-12): uret og den danske tekst gælder også kroppen. Headers kan komme, mens kroppen går i stå på et
+  // svagt wifi; uden ur (ældre Safari) stod farvelæg så tom for evigt, og med AbortSignal viste ⚠ «TimeoutError».
+  await tAsync('L-a: uden AbortSignal.timeout giver en krop, der hænger efter headers, op efter 10 s med den danske tekst', async () => {
+    const r = await hentMedUr('motiver/farvelaeg/test/krop-haenger.svg',
+      () => Promise.resolve({ ok: true, status: 200, text: () => new Promise(() => {}) }), undefined);
+    await r.gaa(9999);
+    assert.strictEqual(r.udfald.fejl, null, 'gav op før 10 s');
+    await r.gaa(1);
+    assert.ok(r.udfald.fejl, 'gav ikke op efter 10 s');
+    assert.strictEqual(r.udfald.fejl.message, 'Et billede kunne ikke hentes. Tjek nettet, og åbn appen igen.');
+  });
+  await tAsync('L-a: med AbortSignal.timeout giver en afbrudt krop den danske tekst, ikke «TimeoutError»', async () => {
+    const afbrudt = Object.assign(new Error('The operation timed out.'), { name: 'TimeoutError' });
+    const r = await hentMedUr('motiver/farvelaeg/test/krop-afbrudt.svg',
+      () => Promise.resolve({ ok: true, status: 200, text: () => Promise.reject(afbrudt) }), { timeout: () => ({}) });
+    await ventNet();
+    assert.ok(r.udfald.fejl, 'ingen fejl');
+    assert.strictEqual(r.udfald.fejl.message, 'Et billede kunne ikke hentes. Tjek nettet, og åbn appen igen.');
+  });
   console.log((process.exitCode ? '✗' : '✓') + ' test-tegn: ' + ok + ' ok');
 })();
