@@ -1350,5 +1350,57 @@ async function t(navn, fn) {
     assert.match(a.elementer.fejltekst.textContent, /^Billedet .*laerer-dino.* kunne ikke hentes/);
   });
 
+  // ---------- L-5: værnene skiftNr og antalNr (review 01-12) ----------
+  // En skærm, der fejler, efter at barnet er gået videre, må ikke lægge sin nødflade oven på den nye skærm. Her: to
+  // tryk i galleriet i samme øjeblik, først en lektionstegning (Farv fejler, spanden kan ikke laves) og så en
+  // farvelægning (venter på motivet). Farvs fejl kommer, mens farvelæg-skærmen er fremme og endnu er tom.
+  await t('L-5: fejler en skærm, efter at barnet er gået videre, lægger den ingen nødflade på den nye skærm', async () => {
+    const idb = lavFalskIdb();
+    gemtLektion(idb, { felter: { p200300: '#ffd43b' }, streger: [LEK_STREG] });
+    idb.data.set('f-1', { format: 1, id: 'f-1', slags: 'farvelaeg', motiv: 't-rex', oprettet: 2, aendret: 2, faerdig: false,
+      felter: {}, streger: [] });
+    const a = startApp({ idb, indst: { tema: 'dino' }, motiver: TREX, tegning: true, laer: true, foer: (ctx) => {
+      kanIkkeFylde(ctx);
+      ctx.Tegn.hentMotiv = () => new Promise(() => {});   // farvelæg venter på motivet (og galleriets miniaturer)
+    } });
+    await vent(); tryk(a, 'Mine tegninger'); await vent(100);
+    const flise = (navn) => find(a.elementer.app, (e) => e.attrs['aria-label'] === navn);
+    const [lektionen, farvelaegningen] = [flise('Lille dino'), flise('T-rex')];
+    assert.ok(lektionen && farvelaegningen, 'galleriet viser ikke begge tegninger');
+    const klik = { type: 'click', preventDefault() {} };
+    lektionen.lyttere.send('click', klik);
+    farvelaegningen.lyttere.send('click', klik);
+    await vent();
+    assert.strictEqual(a.document.body.dataset.skaerm, 'farvelaeg');
+    assert.strictEqual(find(a.elementer.app, (e) => e.attrs['aria-label'] === 'Hjem'), null,
+      'Farvs nødflade ligger på farvelæg-skærmen');
+    assert.match(a.elementer.fejltekst.textContent, /\(TypeError\)/, 'Farvs fejl blev ikke vist med ⚠');
+  });
+
+  // En ældre optælling, der lander efter en nyere, må ikke skrive sit forældede tal på forsiden. Her: forsidens
+  // optælling læser, før Hjem-gemmet lander, men svaret kommer først, efter at gemmet har talt igen.
+  await t('L-5: lander en ældre optælling efter en nyere, beholder forsiden det nyeste tal', async () => {
+    let forsink = false;
+    const a = startApp({ idb: lavFalskIdb(), indst: { tema: 'dino' }, motiver: TREX, tegning: true, foer: (ctx) => {
+      const gem = ctx.Gem.gem;                // et langsomt lager: hvert gem tager 150 ms
+      ctx.Gem.gem = (r) => vent(150).then(() => gem(r));
+      const alle = ctx.Gem.alle;              // den første læsning efter «forsink» svarer først efter 300 ms
+      ctx.Gem.alle = () => {
+        const svar = alle();
+        if (!forsink) return svar;
+        forsink = false;
+        return svar.then((x) => vent(300).then(() => x));
+      };
+    } });
+    await tilTegning(a);
+    a.fanget.v.vedStreg(streg(1));
+    forsink = true;
+    tryk(a, 'Hjem');                          // forsiden tæller (0 tegninger), men svaret kommer sent
+    await vent(250);
+    assert.strictEqual(antalPaaForsiden(a), '1', 'forudsætningen: gemmet landede og blev talt');
+    await vent(250);                          // den ældre optælling (0) lander nu
+    assert.strictEqual(antalPaaForsiden(a), '1', 'den ældre optælling overskrev forsidens tal');
+  });
+
   console.log((process.exitCode ? '✗' : '✓') + ' test-opstart: ' + ok + ' ok');
 })();
